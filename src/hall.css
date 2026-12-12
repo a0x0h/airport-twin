@@ -39,18 +39,6 @@
 
 /* ---------- time bar ---------- */
 
-.timebar {
-  position: absolute;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 16px 6px 6px;
-  border-radius: var(--radius-md);
-}
-
 .timebar__play {
   display: grid;
   place-items: center;
@@ -527,66 +515,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- stats dock ---------- */
-
-.dock--stats {
-  gap: 0;
-  padding: 6px 4px;
-}
-
-.dock--stats span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 16px;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-
-.dock--stats span + span {
-  border-left: 1px solid var(--line);
-}
-
-.dock--stats b {
-  color: var(--ink);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- responsive ---------- */
-
-@media (max-width: 1180px) {
-  .timebar {
-    top: 84px;
-    left: 20px;
-    transform: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .brand__text {
-    display: none;
-  }
-  .brand__nav {
-    margin-left: 4px;
-  }
-  .timebar {
-    top: 72px;
-    left: 12px;
-    right: 12px;
-    justify-content: space-between;
-  }
-  .dock--stats span {
-    padding: 0 10px;
-  }
-  .dock--stats span:last-child {
-    display: none;
-  }
-}
-
-/* ---------- v0.3: clock, zones, security & airside ---------- */
-
 .timebar__clock {
   flex-direction: row;
   align-items: center;
@@ -833,27 +761,6 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 1320px) {
-  .timebar {
-    top: 84px;
-    left: 20px;
-    transform: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .timebar {
-    top: 72px;
-    overflow-x: auto;
-  }
-  .timebar__clock span {
-    display: none;
-  }
-  .dock--stats span:nth-child(n + 4) {
-    display: none;
-  }
-}
-
 /* ---------- v0.4: gates ---------- */
 
 .gates {
@@ -938,45 +845,6 @@
   color: var(--blue-deep);
 }
 
-.view-options summary {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  list-style: none;
-  cursor: pointer;
-}
-
-.view-options summary::-webkit-details-marker {
-  display: none;
-}
-
-.view-options[open] summary,
-.view-options summary:hover {
-  background: var(--surface-sunken);
-}
-
-.view-options__list {
-  position: absolute;
-  z-index: 1;
-  top: 100%;
-  right: 0;
-  margin-top: 6px;
-  padding: 5px;
-  min-width: 180px;
-}
-
-.tools .view-options__list button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  padding-inline: 8px;
-  white-space: nowrap;
-}
-
 .note {
   margin: 8px 0 0;
   font-size: var(--text-xs);
@@ -986,57 +854,6 @@
 
 /* ---------- v0.6: time navigation ---------- */
 
-/* The clock and the timeline stack as one unit at the top centre. */
-.timedock {
-  position: absolute;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  width: 572px;
-  pointer-events: none;
-}
-
-.timedock > * {
-  pointer-events: auto;
-}
-
-.timedock .timebar {
-  position: static;
-  transform: none;
-}
-
-.explorebar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  padding: 5px;
-  border-radius: var(--radius-md);
-}
-
-.explorebar .segmented button {
-  min-height: 36px;
-  padding-inline: 12px;
-}
-
-.explorebar select {
-  min-width: 0;
-  min-height: 38px;
-  max-width: 170px;
-  padding: 0 7px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  font: inherit;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--surface);
-}
-
-.explorebar select:focus-visible,
 .brand a:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -1045,20 +862,6 @@
 .overlay--hall .brand__sub {
   width: max-content;
   font-family: Vazirmatn, Tahoma, sans-serif;
-}
-
-.overlay--hall .hall-hint {
-  bottom: 76px;
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink-muted);
-  pointer-events: none;
-}
-
-.hall-hint__touch {
-  display: none;
 }
 
 .timeline {
@@ -1171,27 +974,6 @@
   height: 100%;
   background: var(--blue);
   transition: width 0.15s linear;
-}
-
-@media (max-width: 1439px) {
-  .timedock {
-    top: 84px;
-    left: 20px;
-    transform: none;
-    width: 560px;
-  }
-}
-
-@media (max-width: 760px) {
-  .timedock {
-    top: 72px;
-    left: 12px;
-    right: 12px;
-    width: auto;
-  }
-  .timeline__hint {
-    display: none;
-  }
 }
 
 /* ---------- v0.6: architecture layers ---------- */

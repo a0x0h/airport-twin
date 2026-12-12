@@ -1,8 +1,10 @@
+import { ChartNoAxesCombined, ChevronDown, ChevronRight, CircleHelp, Layers3, PanelRightClose, PanelRightOpen, SlidersHorizontal, X } from 'lucide-react'
+import { AreaNavigation, Guide, visit } from './Explore'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { flightStatus, hhmm, upcoming, type FlightStatus } from '../data/flights'
 import type { StateTone } from '../design/tokens'
 import { toneColor } from '../design/tokens'
-import { presetOf, SPEEDS, useHall, WALL_PRESETS, type Layers, type Zone } from '../hallStore'
+import { presetOf, SPEEDS, useHall, WALL_PRESETS, type Layers } from '../hallStore'
 import { useMeasuredInsets } from './insets'
 import { counterLabel, HEAT_PEAK, laneLabel, moodBand, phaseLabel } from '../scene/Hall'
 import { designs, type DesignId } from '../sim/designs'
@@ -78,32 +80,26 @@ function TimeBar() {
   const setSpeed = useHall((s) => s.setSpeed)
   const timeline = useHall((s) => s.ui.timeline)
   const setUi = useHall((s) => s.setUi)
-  const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]
   return (
     <div className="timebar card">
       <button className="timebar__play" onClick={() => setRunning(!running)} aria-label={running ? 'Pause' : 'Play'} title={running ? 'Pause' : 'Play'}>
         <Icon d={running ? icons.pause : icons.play} />
       </button>
-      {/* Phones get one button that cycles through the speeds. */}
-      <button className="timebar__speed" onClick={() => setSpeed(nextSpeed)} aria-label={`Speed ${speed}×, tap for ${nextSpeed}×`}>
-        {speed}×
-      </button>
-      <div className="segmented segmented--compact timebar__speeds" role="radiogroup" aria-label="Speed">
-        {SPEEDS.map((s) => (
-          <button key={s} role="radio" aria-checked={speed === s} className={speed === s ? 'on' : ''} onClick={() => setSpeed(s)}>
-            {s}×
-          </button>
-        ))}
-      </div>
       <div className="timebar__clock">
         <SunMoon hour={hourOfDay(t)} />
         <div>
           <b>{clock(t)}</b>
-          <span>{running ? dayLabel(t) : `Paused · ${dayLabel(t)}`}</span>
+          <span>{running ? dayLabel(t) : <>Paused<span className="paused-day"> · {dayLabel(t)}</span></>}</span>
         </div>
       </div>
+      <label className="speed-picker" title="Simulation speed">
+        <select aria-label="Simulation speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}>
+          {SPEEDS.map(s => <option key={s} value={s}>{s}×</option>)}
+        </select>
+        <ChevronDown size={16} aria-hidden />
+      </label>
       <button className={`timebar__tl ${timeline ? 'on' : ''}`} onClick={() => setUi({ timeline: !timeline })} aria-pressed={timeline} aria-label={timeline ? 'Hide timeline' : 'Show timeline'} title="Timeline">
-        <Icon d={icons.timeline} size={16} />
+        <ChartNoAxesCombined size={17} aria-hidden /> Timeline
       </button>
     </div>
   )
@@ -318,7 +314,7 @@ function Toggle({ label, on, onChange, hint }: { label: string; on: boolean; onC
 /* Overview tabs                                                       */
 /* ------------------------------------------------------------------ */
 
-function TerminalTab() {
+function SimulationControls() {
   const stats = useHall((s) => s.stats)
   const params = useHall((s) => s.params)
   const setParam = useHall((s) => s.setParam)
@@ -327,10 +323,10 @@ function TerminalTab() {
   const setDesign = useHall((s) => s.setDesign)
   const [seed, setSeed] = useState(String(params.seed))
   const design = designs[params.design]
-  const aircraft = aircraftAt(DAY_START + stats.t)[0]
-  const select = useHall(s => s.select)
   return (
     <>
+      <h2 className="insp__title">Simulation controls</h2>
+      <p className="insp__desc">Changing the design or flight schedule restarts the simulation at 06:00.</p>
       <div className="segmented design-switch" role="radiogroup" aria-label="Design">
         {(['today', 'proposed'] as DesignId[]).map((id) => (
           <button key={id} role="radio" aria-checked={params.design === id} className={params.design === id ? 'on' : ''} onClick={() => params.design !== id && setDesign(id)}>
@@ -339,48 +335,14 @@ function TerminalTab() {
           </button>
         ))}
       </div>
-      <div className="insp__head">
-        <h2 className="insp__title">Mashhad International</h2>
-        <p className="insp__desc">Shahid Hashemi Nejad · MHD<br />{params.day ? `Recorded flights · ${params.day}` : 'Simulated flights'} · {Math.round(stats.demandNow)} passengers/h</p>
-      </div>
-      {aircraft && (
-        <button className="flight-focus" onClick={() => select({ kind: 'aircraft', id: aircraft.stand })}>
-          <Icon d={icons.aircraft} size={25} />
-          <span>
-            <b>{aircraft.flight.code} · {aircraft.flight.dest}</b>
-            <small>{aircraft.phase} · {aircraft.flight.gate} · {hhmm(aircraft.flight.dep)}</small>
-          </span>
-          <strong>Follow →</strong>
-        </button>
-      )}
-      <div className="kpis">
-        <Kpi label="In terminal" value={stats.inHall} sub={`${stats.inShops} shopping`} />
-        <Kpi label="Door to airside" value={mmss(stats.processAvg)} sub="check-in + security" />
-        <Kpi label="Check-in queue" value={stats.inQueue} sub={`avg ${mmss(stats.avgWait)}`} />
-        <Kpi label="Security queue" value={stats.secInQueue} sub={`avg ${mmss(stats.secAvgWait)}`} />
-        <Kpi label="Boarded" value={stats.boarded} sub={`${stats.atGates} at gates now`} />
-        <Kpi label="Missed flights" value={<span className={stats.missed ? 'tone tone--fault' : ''}>{stats.missed}</span>} sub={`${(stats.missedRate * 100).toFixed(1)}% of departures`} />
-        <Kpi label="Satisfaction" value={`${Math.round(stats.satisfaction * 100)}%`} sub="mood at boarding" />
-        <Kpi label="Mood now" value={`${Math.round(stats.moodNow * 100)}%`} sub="everyone inside" />
-        <Kpi label="Landed" value={stats.landed} sub={`${stats.arrInside} arrivals inside`} />
-        <Kpi label="Taxi wait" value={mmss(stats.taxiWaitAvg)} sub={`${stats.taxiQueue} in the queue`} />
-        <Kpi label="P1 car park" value={`${stats.parkOccupied}/${stats.parkCapacity}`} sub={stats.parkOccupied >= stats.parkCapacity ? 'full, barrier closed' : `${stats.parkCapacity - stats.parkOccupied} bays free`} />
-        <Kpi label="Drove on" value={<span className={stats.parkTurned ? 'tone tone--warn' : ''}>{stats.parkTurned}</span>} sub="found the car park queue full" />
-      </div>
-      <Section title={`Design · ${design.fa}`} aside={<a href="#/lab">Compare in the Lab →</a>}>
+      <details className="more-stats design-summary">
+        <summary>Design features · {design.fa}</summary>
         <ul className="design-list">
-          {design.changes.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
+          {design.changes.map(c => <li key={c}>{c}</li>)}
         </ul>
-      </Section>
-      <Section title="Data" aside={params.day ? 'Real day' : 'Synthetic'}>
-        <DataSection />
-      </Section>
-      <Section title="Demand today" aside={`${Math.round(stats.demandNow)} pax/h now`}>
-        <DemandChart />
-      </Section>
-      <Section title="Demand">
+        <a href="#/lab">Compare in the Lab →</a>
+      </details>
+      <Section title="Demand" aside={Math.round(stats.demandNow) + ' passengers/h now'}>
         <Slider label={params.dailyProfile ? 'Peak arrivals' : 'Arrivals'} value={params.arrivalsPerHour} min={40} max={320} step={10} unit="pax/h" onChange={(v) => setParam('arrivalsPerHour', v)} />
         <Toggle label="Daily pattern" hint={params.day ? `Shape of the real flights on ${params.day}` : 'Fitted to Google popular times: busiest evenings, Fridays'} on={params.dailyProfile} onChange={setDaily} />
       </Section>
@@ -390,6 +352,7 @@ function TerminalTab() {
           <Row k="Cleared security" v={stats.passed} />
           <Row k="Turned away at check-in" v={stats.turnedAway} />
         </div>
+        <p className="note">Restart at 06:00 with the same seed to replay the run, or choose a new seed for a different passenger mix.</p>
         <div className="run">
           <label className="field-inline">
             <span>Seed</span>
@@ -410,6 +373,66 @@ function TerminalTab() {
           </button>
         </div>
       </Section>
+      <details className="more-stats">
+        <summary>Flight data & crowding</summary>
+        <DataSection />
+      </details>
+    </>
+  )
+}
+
+function TerminalTab() {
+  const stats = useHall(s => s.stats)
+  const params = useHall(s => s.params)
+  const aircraft = aircraftAt(DAY_START + stats.t)[0]
+  const select = useHall(s => s.select)
+  return (
+    <>
+      <div className="insp__head">
+        <h2 className="insp__title">Terminal overview</h2>
+        <p className="insp__desc">{designs[params.design].label} · {params.day ? 'Recorded flights' : 'Simulated flights'}</p>
+      </div>
+      {aircraft ? (
+        <button className="flight-focus" onClick={() => select({ kind: 'aircraft', id: aircraft.stand })}>
+          <Icon d={icons.aircraft} size={25} />
+          <span>
+            <b>{aircraft.flight.code} · {aircraft.flight.dest}</b>
+            <small>{aircraft.phase} · {aircraft.flight.gate} · {hhmm(aircraft.flight.dep)}</small>
+          </span>
+          <strong>Follow →</strong>
+        </button>
+      ) : <button className="flight-focus" onClick={() => visit('airside')}><Icon d={icons.aircraft} /> View upcoming departures <ChevronRight size={16} /></button>}
+      <div className="kpis">
+        <Kpi label="In terminal" value={stats.inHall} sub={stats.inShops + ' shopping'} />
+        <Kpi label="Door to airside" value={mmss(stats.processAvg)} sub="check-in + security" />
+        <Kpi label="Boarded" value={stats.boarded} sub={stats.atGates + ' at gates now'} />
+        <Kpi label="Satisfaction" value={pct(stats.satisfaction)} sub="at boarding" />
+      </div>
+      <Section title="Queues" aside="People · Avg wait">
+        {([
+          ['checkin', 'Check-in', stats.inQueue, stats.avgWait],
+          ['security', 'Security', stats.secInQueue, stats.secAvgWait],
+          ['arrivals', 'Taxi rank', stats.taxiQueue, stats.taxiWaitAvg],
+        ] as const).map(([id, label, count, wait]) => (
+          <button key={id} className="queue-link" onClick={() => visit(id)}>
+            <span>{label}</span><b>{count}</b><span>{mmss(wait)}</span><ChevronRight size={15} />
+          </button>
+        ))}
+      </Section>
+      <Section title="Demand today" aside={Math.round(stats.demandNow) + ' passengers/h'}>
+        <DemandChart />
+      </Section>
+      <details className="more-stats">
+        <summary>More statistics</summary>
+        <div className="rows">
+          <Row k="Missed flights" v={stats.missed + ' · ' + pct(stats.missedRate)} />
+          <Row k="Current mood" v={pct(stats.moodNow)} />
+          <Row k="Landed" v={stats.landed} />
+          <Row k="Arrivals inside" v={stats.arrInside} />
+          <Row k="P1 spaces occupied" v={stats.parkOccupied + ' / ' + stats.parkCapacity} />
+          <Row k="Drove on" v={stats.parkTurned} />
+        </div>
+      </details>
     </>
   )
 }
@@ -427,7 +450,7 @@ function CheckinTab() {
     <>
       <div className="insp__head">
         <h2 className="insp__title">Check-in</h2>
-        <p className="insp__desc">{`One FIFO queue feeds ${sim.counters.length} counters${sim.counters.some((c) => c.spot.kind === "bagdrop") ? ", three of them self bag-drop units" : ""}.`} Check-in times vary (lognormal).</p>
+        <p className="insp__desc">Passengers share one line for {sim.counters.length} counters. Select a counter to see how busy it is or open and close it.</p>
       </div>
       <div className="kpis">
         <Kpi label="In queue" value={stats.inQueue} sub={`oldest ${mmss(stats.oldestWait)}`} />
@@ -438,7 +461,7 @@ function CheckinTab() {
       <Section title="Queue length">
         <Sparkline data={stats.history} field="q" unit="in queue" />
       </Section>
-      <Section title="Counters">
+      <Section title="Counters" aside="Time busy">
         <div className="counters">
           {sim.counters.map((c) => {
             const util = c.openTime > 0 ? c.busyTime / c.openTime : 0
@@ -483,7 +506,7 @@ function SecurityTab() {
     <>
       <div className="insp__head">
         <h2 className="insp__title">Security</h2>
-        <p className="insp__desc">Each lane is a tandem line: divest, arch, reclaim. Alarms go to a search mat staffed by a shared officer pool. A busy mat holds the next passenger at the arch and the lane blocks.</p>
+        <p className="insp__desc">Select a lane to see where passengers are waiting. Use the screening settings below to change staffing or processing times.</p>
       </div>
       <div className="kpis">
         <Kpi label="In queue" value={stats.secInQueue} sub={`oldest ${mmss(stats.secOldestWait)}`} />
@@ -516,7 +539,7 @@ function SecurityTab() {
         </div>
       </Section>
       <Section title="Screening">
-        <Slider label="Mean divest time" value={params.divestMean} min={15} max={90} step={1} unit="s" onChange={(v) => setParam('divestMean', v)} />
+        <Slider label="Average tray preparation time" value={params.divestMean} min={15} max={90} step={1} unit="s" onChange={(v) => setParam('divestMean', v)} />
         <Slider label="Arch alarm rate" value={params.alarmRate} min={0} max={0.5} step={0.01} unit="" format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setParam('alarmRate', v)} />
         <Slider label="Mean search time" value={params.searchMean} min={20} max={180} step={5} unit="s" onChange={(v) => setParam('searchMean', v)} />
         <Stepper label="Officers" value={params.officers} min={1} max={4} onChange={setOfficers} />
@@ -534,7 +557,7 @@ function CurbTab() {
     <>
       <div className="insp__head">
         <h2 className="insp__title">Departures curb</h2>
-        <p className="insp__desc">White columns with faceted gold capitals support the departures canopy. The patterned stone walkway runs past the bronze-framed glass entrance to the taxi curb.</p>
+        <p className="insp__desc">Watch passengers arrive by car and walk to check-in. Open Layers to hide the canopy or lower the entrance walls.</p>
       </div>
       <div className="kpis">
         <Kpi label="Vehicles now" value={stats.vehiclesNow} sub="dropping off" />
@@ -542,9 +565,7 @@ function CurbTab() {
         <Kpi label="Taxi share" value={pct(stats.taxiShare)} sub="rest private cars" />
         <Kpi label="Walking in" value={walkingIn} sub="curb to queue" />
       </div>
-      <Section title="Architecture">
-        <LayerControls />
-      </Section>
+
     </>
   )
 }
@@ -562,7 +583,7 @@ function GatesTab() {
     <>
       <div className="insp__head">
         <h2 className="insp__title">Gates</h2>
-        <p className="insp__desc">Passengers shop until 38–55 min before departure, then wait at the gate. Boarding opens at −35 min; the gate closes at −10 min and anyone not lined up misses the flight.</p>
+        <p className="insp__desc">Boarding starts 35 minutes before departure and closes 10 minutes before departure. Select a gate to see who is waiting.</p>
       </div>
       <div className="kpis">
         <Kpi label="At gates" value={stats.atGates} sub={`${stats.inShops} in the shop`} />
@@ -570,7 +591,7 @@ function GatesTab() {
         <Kpi label="Missed" value={<span className={stats.missed ? 'tone tone--fault' : ''}>{stats.missed}</span>} sub={`${(stats.missedRate * 100).toFixed(1)}% of passengers`} />
         <Kpi label="Door to gate" value={mmss(stats.journeyAvg)} sub="incl. shopping" />
       </div>
-      <Section title="Dwell airside">
+      <Section title="Time before boarding">
         <div className="rows rows--flush">
           <Row k="Duty free" v={stats.inShops} />
           <Row k="Café queue" v={stats.cafeQueue} />
@@ -579,7 +600,7 @@ function GatesTab() {
           <Row k="Prayer room" v={stats.inPrayer} />
         </div>
       </Section>
-      <Section title="Holdrooms">
+      <Section title="Gate waiting areas">
         <div className="gates">
           {sim.gates.map((g) => {
             const gf = gateFlight(g.spot.stand, stats.t)
@@ -639,7 +660,7 @@ function ArrivalsTab() {
     <>
       <div className="insp__head">
         <h2 className="insp__title">Arrivals</h2>
-        <p className="insp__desc">Each aircraft unloads on stand before it turns round. Passengers wait at the belt until their own bag comes past, clear customs, then meet a greeter, find their pick-up car or join the taxi rank.</p>
+        <p className="insp__desc">Select a belt to check baggage delivery. Scroll down to see the taxi queue and change how often taxis arrive.</p>
       </div>
       <div className="kpis">
         <Kpi label="Landed" value={stats.landed} sub={`${stats.arrInside} inside now`} />
@@ -771,7 +792,7 @@ function AirsideTab() {
     <>
       <div className="insp__head">
         <h2 className="insp__title">Airside</h2>
-        <p className="insp__desc">Three contact stands. Each departure's aircraft taxis in about an hour before, docks a jet bridge, is serviced, pushes back on time and taxis out.</p>
+        <p className="insp__desc">Select an active aircraft to follow its turnaround and takeoff. The departure list shows upcoming flights at all three stands.</p>
       </div>
       <Section title="Active aircraft">
         {onStand.length === 0 && <p className="empty">No aircraft right now.</p>}
@@ -805,35 +826,6 @@ function AirsideTab() {
         </div>
       </Section>
     </>
-  )
-}
-
-const ZONES: { id: Zone; label: string }[] = [
-  { id: 'terminal', label: 'Terminal' },
-  { id: 'landside', label: 'Departures curb' },
-  { id: 'checkin', label: 'Check-in' },
-  { id: 'security', label: 'Security' },
-  { id: 'gates', label: 'Gates' },
-  { id: 'arrivals', label: 'Arrivals' },
-  { id: 'parking', label: 'Parking' },
-  { id: 'airside', label: 'Airside' },
-]
-
-function ExploreBar() {
-  const zone = useHall((s) => s.zone)
-  const setZone = useHall((s) => s.setZone)
-  const entrance = useHall((s) => s.entrance)
-  const view = useHall((s) => s.view)
-  return (
-    <nav className="explorebar card" aria-label="Explore the airport">
-      <div className="segmented" role="group" aria-label="Camera view">
-        <button aria-pressed={!entrance} className={!entrance ? 'on' : ''} onClick={() => setZone('terminal')}>Overview</button>
-        <button aria-pressed={entrance} className={entrance ? 'on' : ''} onClick={() => view('street')}>Entrance</button>
-      </div>
-      <select aria-label="Airport area" value={zone} onChange={(e) => setZone(e.target.value as Zone)}>
-        {ZONES.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
-      </select>
-    </nav>
   )
 }
 
@@ -949,7 +941,7 @@ function LaneDetail({ id }: { id: string }) {
           <span className="insp__code">SEC-{l.spot.number}</span>
         </div>
         <h2 className="insp__title">Lane {l.spot.number}</h2>
-        <p className="insp__desc">One passenger divests at a time. The lane blocks when the search mat or reclaim is full.</p>
+        <p className="insp__desc">Passengers prepare their trays one at a time. A full search or collection area can slow the line.</p>
       </div>
       {d && d.phase === 'divest' && d.actStart !== null && (
         <Progress head="Loading trays" code={d.code} start={d.actStart} dur={d.actDur!} t={t} onClick={() => select({ kind: 'pax', id: d.id })} />
@@ -958,7 +950,7 @@ function LaneDetail({ id }: { id: string }) {
         <Progress head="Searching" code={h.code} start={h.actStart} dur={h.actDur!} t={t} onClick={() => select({ kind: 'pax', id: h.id })} />
       )}
       <div className="rows">
-        <Row k="Divest" v={who(d)} />
+        <Row k="Preparing trays" v={who(d)} />
         <Row k="At arch" v={who(l.arch !== null ? sim.pax.get(l.arch) : undefined)} />
         <Row k="Search mat" v={who(h)} />
         <Row k="Reclaim" v={`${l.reclaim.filter((r) => r !== null).length} of ${l.reclaim.length}`} />
@@ -1287,7 +1279,7 @@ function SheetHandle() {
     <div className={`sheet-handle sheet-handle--${sheet}`}>
       <button className="sheet-handle__main" onClick={() => setUi({ sheet: sheet === 'peek' ? 'half' : 'peek' })} aria-expanded={sheet !== 'peek'} aria-controls="hall-details">
         <Icon d={icons.chevronUp} size={16} />
-        <strong>Details</strong>
+        <strong>{sheet === 'peek' ? 'Details & controls' : 'Close panel'}</strong>
         <span>{s.inHall} inside</span>
       </button>
       {sheet !== 'peek' && (
@@ -1302,57 +1294,46 @@ function SheetHandle() {
 function Inspector() {
   const sel = useHall((s) => s.selected)
   const sheet = useHall((s) => s.ui.sheet)
-  const key = sel ? `${sel.kind}:${sel.id}` : 'overview'
+  const zone = useHall(s => s.zone)
+  const { controls, collapsed } = useHall(s => s.ui)
+  const setUi = useHall(s => s.setUi)
+  const key = sel ? `${sel.kind}:${sel.id}` : controls ? 'controls' : zone
   return (
-    <aside className={`insp card insp--${sheet}`} aria-label="Airport details">
+    <aside className={`insp card insp--${sheet} ${collapsed ? "is-collapsed" : ""}`} aria-label="Airport details">
       <SheetHandle />
+      <div className="inspector-header">
+        <div className="segmented" role="group" aria-label="Panel">
+          <button aria-pressed={!controls} className={!controls ? 'on' : ''} onClick={() => {
+            if (sel) useHall.getState().select(null)
+            setUi({ controls: false })
+          }}><ChartNoAxesCombined size={16} /> Details</button>
+          <button aria-pressed={controls} className={controls ? 'on' : ''} onClick={() => {
+            useHall.getState().select(null)
+            setUi({ controls: true })
+          }}><SlidersHorizontal size={16} /> Controls</button>
+        </div>
+        <button className="collapse-panel" title="Collapse panel" aria-label="Collapse panel" onClick={() => setUi({ collapsed: true })}>
+          <PanelRightClose size={18} />
+        </button>
+      </div>
       <div className="insp__body" id="hall-details" key={key}>
-      {sel?.kind === 'counter' ? (
-        <CounterDetail id={sel.id} />
-      ) : sel?.kind === 'lane' ? (
-        <LaneDetail id={sel.id} />
-      ) : sel?.kind === 'pax' ? (
-        <PaxDetail id={sel.id} />
-      ) : sel?.kind === 'aircraft' ? (
-        <AircraftDetail stand={sel.id} />
-      ) : sel?.kind === 'gate' ? (
-        <GateDetail stand={sel.id} />
-      ) : sel?.kind === 'carousel' ? (
-        <CarouselDetail index={sel.id} />
-      ) : (
-        <Overview />
-      )}
+        {controls ? <SimulationControls /> : sel?.kind === 'counter' ? (
+          <CounterDetail id={sel.id} />
+        ) : sel?.kind === 'lane' ? (
+          <LaneDetail id={sel.id} />
+        ) : sel?.kind === 'pax' ? (
+          <PaxDetail id={sel.id} />
+        ) : sel?.kind === 'aircraft' ? (
+          <AircraftDetail stand={sel.id} />
+        ) : sel?.kind === 'gate' ? (
+          <GateDetail stand={sel.id} />
+        ) : sel?.kind === 'carousel' ? (
+          <CarouselDetail index={sel.id} />
+        ) : (
+          <Overview />
+        )}
       </div>
     </aside>
-  )
-}
-
-function Dock() {
-  const s = useHall((st) => st.stats)
-  return (
-    <div className="dock dock--stats card" aria-label="Simulation statistics">
-      <span>
-        In terminal <b>{s.inHall}</b>
-      </span>
-      <span>
-        Check-in <b>{s.inQueue}</b>
-      </span>
-      <span>
-        Security <b>{s.secInQueue}</b>
-      </span>
-      <span>
-        At gates <b>{s.atGates}</b>
-      </span>
-      <span>
-        Boarded <b>{s.boarded}</b>
-      </span>
-      <span>
-        Taxi queue <b>{s.taxiQueue}</b>
-      </span>
-      <span>
-        Missed <b className={s.missed ? 'tone tone--fault' : ''}>{s.missed}</b>
-      </span>
-    </div>
   )
 }
 
@@ -1391,24 +1372,6 @@ function LayerControls() {
       </div>
       <Toggle label="Tree columns" hint="The gold-capital columns along the curb" on={layers.columns} onChange={(columns) => setLayers({ columns })} />
     </div>
-  )
-}
-
-function WallsButton() {
-  const layers = useHall((s) => s.layers)
-  const cycle = useHall((s) => s.cycleWalls)
-  const current = presetOf(layers)
-  const next = WALL_PRESETS[(WALL_PRESETS.findIndex((p) => p.id === current?.id) + 1) % WALL_PRESETS.length]
-  return (
-    <button
-      onClick={cycle}
-      className={current?.id === 'up' ? 'on' : ''}
-      aria-label={`${current?.label ?? 'Custom'} — switch to ${current ? next.label : 'Cutaway'}`}
-      title={`${current?.label ?? 'Custom layers'} · click for ${current ? next.label : 'Cutaway'}`}
-    >
-      <Icon d={current?.id === 'down' ? icons.wallsDown : current?.id === 'cutaway' ? icons.wallsCut : icons.walls} />
-      <span>{current?.label ?? 'Custom layers'}</span>
-    </button>
   )
 }
 
@@ -1523,61 +1486,119 @@ function MiniClock() {
 }
 
 export function HallOverlay() {
-  const view = useHall((s) => s.view)
-  const ui = useHall((s) => s.ui)
-  const setUi = useHall((s) => s.setUi)
+  const view = useHall(s => s.view)
+  const ui = useHall(s => s.ui)
+  const setUi = useHall(s => s.setUi)
+  const selected = useHall(s => s.selected)
   const root = useRef<HTMLDivElement>(null)
-  const selected = useHall((s) => s.selected)
-  useMeasuredInsets(root, !ui.helpers, () => useHall.getState().view('reframe'), [ui, selected])
+  const layerMenu = useRef<HTMLDivElement>(null)
+  const guideButton = useRef<HTMLButtonElement>(null)
+  const [layers, setLayers] = useState(false)
+  // -1 shows the guide menu. Nonnegative values are the active tour stop.
+  const [guide, setGuide] = useState<number | null>(null)
+  useMeasuredInsets(root, !ui.helpers, () => view('reframe'), [ui.helpers, ui.timeline, ui.collapsed, ui.sheet, guide !== null && guide >= 0, selected])
+
+  const closeGuide = () => {
+    setGuide(null)
+    requestAnimationFrame(() => guideButton.current?.focus({ preventScroll: true }))
+  }
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
-      setUi({ helpers: !useHall.getState().ui.helpers })
+    const dismiss = (e: PointerEvent) => {
+      if (!layerMenu.current?.contains(e.target as Node)) setLayers(false)
     }
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
-  }, [setUi])
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
+      const state = useHall.getState()
+      if (e.key === 'Escape') {
+        if (guide === -1) return
+        if (layers) {
+          setLayers(false)
+          layerMenu.current?.querySelector('button')?.focus()
+        } else if (!state.ui.helpers) setUi({ helpers: true })
+        else if (state.selected) state.select(null)
+        else if (guide !== null) closeGuide()
+        else if (state.ui.timeline) setUi({ timeline: false })
+        else if (state.ui.sheet !== 'peek') setUi({ sheet: 'peek' })
+        else if (state.ui.controls) setUi({ controls: false })
+        return
+      }
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, dialog, [contenteditable="true"]')) return
+      if (e.repeat && !['+', '=', '-'].includes(e.key)) return
+      switch (e.key.toLowerCase()) {
+        case 'h': setUi({ helpers: !state.ui.helpers }); break
+        case '?': setLayers(false); setUi({ helpers: true }); setGuide(-1); break
+        case 't': setUi({ helpers: true, timeline: !state.ui.timeline }); break
+        case '+':
+        case '=': view('zoom-in'); break
+        case '-': view('zoom-out'); break
+        case ' ':
+          if (e.target instanceof HTMLElement && e.target.closest('button, a, summary')) return
+          state.setRunning(!state.running)
+          break
+        default: return
+      }
+      e.preventDefault()
+    }
+    document.addEventListener('pointerdown', dismiss)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [layers, guide, setUi, view])
+
+  useEffect(() => {
+    if (!ui.helpers) {
+      setLayers(false)
+      setGuide(null)
+    }
+  }, [ui.helpers])
 
   if (!ui.helpers) {
     return (
       <div className="overlay overlay--hall overlay--bare" ref={root}>
         <MiniClock />
         <HelpersToggle />
-        <Legends />
         <SoundDriver />
       </div>
     )
   }
 
   return (
-    <div className={`overlay overlay--hall ${ui.timeline ? '' : 'overlay--no-timeline'}`} ref={root}>
-      <HelpersToggle />
-      <Brand route="hall" />
-      <div className="timedock">
+    <div className={`overlay overlay--hall workspace ${ui.timeline ? '' : 'overlay--no-timeline'} ${ui.collapsed ? 'wide-scene' : ''}`} ref={root}>
+      <div className="command-bar">
+        <Brand route="hall" />
         <TimeBar />
-        <ExploreBar />
-        {ui.timeline && <Timeline />}
-      </div>
-      <Tools view={view}>
-        <details className="view-options" onKeyDown={(e) => {
-          if (e.key !== 'Escape' || !e.currentTarget.open) return
-          e.currentTarget.open = false
-          e.currentTarget.querySelector('summary')?.focus()
-        }}>
-          <summary aria-label="View options" title="View options"><Icon d={icons.more} /></summary>
-          <div className="view-options__list card" aria-label="Scene options" role="group">
-            <WallsButton />
-            <OverlayButtons />
+        <div className="actions">
+          <div className="layers-menu" ref={layerMenu}>
+            <button aria-expanded={layers} aria-controls="layer-options" onClick={() => setLayers(!layers)}>
+              <Layers3 size={18} /> Layers
+            </button>
+            {layers && (
+              <section className="layer-options card" id="layer-options" aria-label="Layers and sound">
+                <button className="exit-guide" aria-label="Close layers" onClick={() => setLayers(false)}><X size={18} /></button>
+                <h2>Layers & sound</h2>
+                <OverlayButtons />
+                <h3>Architecture</h3>
+                <LayerControls />
+              </section>
+            )}
           </div>
-        </details>
-      </Tools>
-      <Inspector />
-      <Dock />
+          <button ref={guideButton} aria-haspopup="dialog" onClick={() => { setLayers(false); setGuide(-1) }}><CircleHelp size={18} /> Guide</button>
+          <HelpersToggle />
+        </div>
+      </div>
+      {ui.timeline && <div className="timedock"><Timeline /></div>}
+      <AreaNavigation />
+      <Tools view={view} />
+      <div className="side-stack">
+        {guide !== null && <Guide close={closeGuide} step={guide} setStep={setGuide} />}
+        <Inspector />
+      </div>
+      {ui.collapsed && <button className="restore-panel card" onClick={() => setUi({ collapsed: false })}><PanelRightOpen size={18} /> Details & controls</button>}
       <Legends />
       <SoundDriver />
-      <p className="hint hall-hint"><span className="hall-hint__mouse">Drag to orbit · Scroll to zoom · Click objects for details</span><span className="hall-hint__touch">Drag to orbit · Pinch to zoom · Tap objects</span></p>
     </div>
   )
 }

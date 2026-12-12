@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Guide with a seven-stop airport tour, camera tips and keyboard shortcuts.
+- Direct navigation to nine views and a Layers menu for architecture, overlays and sound.
+
 ### Changed
+- Split live details and simulation controls into separate tabs. The desktop panel collapses and the phone panel expands to full screen.
+- Changing speed while paused keeps the simulation paused.
 - Explore opens during the 08:24 turnaround. The seeded run still starts at 06:00 and can be replayed from the beginning.
 - Rebuilt jet bodies, windscreens, engines and liveries. Refined the glass jet bridges, cars, canopy and check-in furnishings.
 - Added a bilingual entrance view, flight tracking from the overview, portrait camera framing, landscaped courts and painted concrete stands.

@@ -25,17 +25,34 @@ export function useMeasuredInsets(root: RefObject<HTMLDivElement | null>, hidden
         return r && r.width > 0 && r.height > 0 ? r : undefined
       }
       const brand = rect('.brand')
-      const top = rect('.timedock') ?? brand
+      const top = rect('.timedock') ?? rect('.command-bar') ?? brand
       const tools = rect('.tools')
-      const insp = rect('.insp')
-      const dock = rect('.dock')
+      const insp = rect('.insp') ?? rect('.tour')
+      const dock = isCompact() ? rect('.dock') : rect('.areas') ?? rect('.dock')
       if (isCompact()) {
         const t = (top?.bottom ?? 60) + 8
-        const bottoms = [insp ? h - insp.top : 0, dock ? h - dock.top : 0]
+        const tour = rect('.tour')
+        // In short landscape views the tour sits to the left of the scene.
+        if (tour && w >= 640 && h <= 540) {
+          uiInsets.current = {
+            l: tour.right + 8, r: 12,
+            t: Math.min(Math.max(t, (tools?.bottom ?? 0) + 6), h - 144),
+            b: insp ? h - insp.top + 8 : 16,
+          }
+          return
+        }
+        const bottoms = [insp ? h - insp.top : 0, dock ? h - dock.top : 0, tour ? h - tour.top : 0]
         // Keep a useful frame behind the expanded sheet, even in landscape.
         const b = Math.min(Math.max(16, ...bottoms) + 8, Math.max(16, h - t - h * 0.26))
         uiInsets.current = { l: 12, r: tools && tools.width < w / 4 ? w - tools.left + 8 : 12, t, b }
       } else {
+        if (el.classList.contains('workspace')) {
+          uiInsets.current = {
+            l: 28, r: insp ? w - insp.left + 12 : 28,
+            t: (top?.bottom ?? 64) + 12, b: dock ? h - dock.top + 10 : 24,
+          }
+          return
+        }
         const rightEdge = tools?.left ?? insp?.left
         uiInsets.current = { l: 40, r: rightEdge === undefined ? 40 : w - rightEdge + 12, t: (top?.bottom ?? 90) + 12, b: dock ? h - dock.top + 12 : 40 }
       }
@@ -48,7 +65,7 @@ export function useMeasuredInsets(root: RefObject<HTMLDivElement | null>, hidden
     }
     update()
     const ro = new ResizeObserver(update)
-    for (const sel of ['.insp', '.timedock', '.tools', '.dock']) {
+    for (const sel of ['.insp', '.command-bar', '.timedock', '.tools', '.dock', '.areas', '.tour']) {
       const el = root.current?.querySelector(sel)
       if (el) ro.observe(el)
     }

@@ -111,7 +111,7 @@ interface HallStore {
   sound: boolean
   setSound: (on: boolean) => void
   /** Screen chrome: panels shown or hidden, the mobile bottom sheet, the timeline strip. */
-  ui: { helpers: boolean; sheet: Sheet; timeline: boolean }
+  ui: { helpers: boolean; sheet: Sheet; timeline: boolean; collapsed: boolean; controls: boolean }
   setUi: (u: Partial<HallStore['ui']>) => void
   view: (kind: ViewCommand['kind']) => void
   jumpTo: (t: number) => void
@@ -188,9 +188,10 @@ export const useHall = create<HallStore>((set, get) => {
       set({ version: sim.version, stats: sim.stats() })
     },
     setRunning: (running) => set({ running }),
-    setSpeed: (speed) => set({ speed, running: true }),
+    setSpeed: (speed) => set({ speed }),
     setZone: (zone) => set((s) => ({
       zone,
+      ui: { ...s.ui, controls: false },
       selected: null,
       entrance: false,
       layers: s.entrance ? WALL_PRESETS[1].layers : s.layers,
@@ -205,7 +206,13 @@ export const useHall = create<HallStore>((set, get) => {
         return { layers: { ...next.layers } }
       }),
     // On a phone, picking something lifts the sheet so its details are visible.
-    select: (selected) => set((s) => ({ selected, ui: selected && isPhone() && s.ui.sheet === 'peek' ? { ...s.ui, sheet: 'half' } : s.ui })),
+    select: (selected) => set((s) => ({
+      selected,
+      ui: selected ? {
+        ...s.ui, collapsed: false, controls: false,
+        sheet: isPhone() && s.ui.sheet === 'peek' ? 'half' : s.ui.sheet,
+      } : s.ui,
+    })),
     hover: (hovered) => set({ hovered }),
     setParam: (key, value) => {
       record({ t: get().sim.t, kind: 'param', key, value })
@@ -244,7 +251,7 @@ export const useHall = create<HallStore>((set, get) => {
     },
     view: (kind) => set((s) => ({
       command: { kind, nonce: Math.random() },
-      ...(kind === 'street' ? { entrance: true, zone: 'landside' as const, selected: null, layers: WALL_PRESETS[0].layers } : {}),
+      ...(kind === 'street' ? { entrance: true, ui: { ...s.ui, controls: false }, zone: 'landside' as const, selected: null, layers: WALL_PRESETS[0].layers } : {}),
       ...(kind === 'home' && s.entrance ? { entrance: false, layers: WALL_PRESETS[1].layers } : {}),
     })),
     setDesign: (design) => {
@@ -282,7 +289,7 @@ export const useHall = create<HallStore>((set, get) => {
     setOverlay: (k, on) => set((s) => ({ overlays: { ...s.overlays, [k]: on } })),
     sound: false,
     setSound: (sound) => set({ sound }),
-    ui: { helpers: true, sheet: 'peek', timeline: false },
+    ui: { helpers: true, sheet: 'peek', timeline: false, collapsed: false, controls: false },
     setUi: (u) => set((s) => ({ ui: { ...s.ui, ...u } })),
 
     jumpTo: (target) => {

@@ -58,31 +58,6 @@
   bottom: 20px;
 }
 
-/* Timeline toggle sits at the end of the clock bar; the speed cycler is phone-only. */
-.timebar__tl {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-left: -4px;
-  border-radius: 8px;
-  color: var(--ink-muted);
-}
-
-.timebar__tl:hover {
-  background: var(--surface-sunken);
-  color: var(--ink);
-}
-
-.timebar__tl.on {
-  background: var(--blue-tint);
-  color: var(--blue-deep);
-}
-
-.timebar__speed {
-  display: none;
-}
-
 /* The sheet handle only exists on phones. */
 .overlay--hall .sheet-handle {
   display: none;
@@ -156,105 +131,6 @@
 
   .overlay--hall .helpers-toggle {
     right: max(8px, env(safe-area-inset-right));
-  }
-
-  /* Playback and navigation stay visible above the canvas. */
-  .overlay--hall .timedock {
-    top: calc(64px + env(safe-area-inset-top));
-    left: max(8px, env(safe-area-inset-left));
-    right: max(8px, env(safe-area-inset-right));
-    width: auto;
-    transform: none;
-    gap: 6px;
-  }
-
-  .overlay--hall .explorebar {
-    align-self: stretch;
-  }
-
-  .overlay--hall .explorebar .segmented button,
-  .overlay--hall .explorebar select {
-    min-height: 44px;
-  }
-
-  .overlay--hall .explorebar select {
-    flex: 1;
-    max-width: none;
-  }
-
-  .overlay--hall .timebar {
-    gap: 8px;
-    padding: 4px 6px 4px 4px;
-    overflow: visible;
-    justify-content: flex-start;
-  }
-
-  .overlay--hall .timebar__speeds {
-    display: none;
-  }
-
-  .overlay--hall .timebar__speed {
-    display: grid;
-    place-items: center;
-    min-width: 56px;
-    height: 44px;
-    padding: 0 10px;
-    border-radius: 10px;
-    background: var(--surface-sunken);
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .overlay--hall .timebar__clock {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .overlay--hall .timebar__clock span {
-    display: block;
-  }
-
-  .overlay--hall .timebar__tl {
-    width: 44px;
-    height: 44px;
-    margin: 0;
-  }
-
-  .overlay--hall .timebar__play {
-    width: 44px;
-    height: 44px;
-  }
-
-  .overlay--hall .timeline__head {
-    display: none;
-  }
-
-  /* Tools: slim column on the right edge, below the clock. */
-  .overlay--hall .tools {
-    top: calc(244px + env(safe-area-inset-top));
-    right: max(8px, env(safe-area-inset-right));
-    flex-direction: column;
-    padding: 4px;
-  }
-
-  .overlay--hall.overlay--no-timeline .tools {
-    top: calc(186px + env(safe-area-inset-top));
-  }
-
-  .overlay--hall .tools > button,
-  .overlay--hall .view-options summary {
-    width: 44px;
-    height: 44px;
-  }
-
-  .overlay--hall .view-options__list button {
-    min-height: 44px;
-  }
-
-  .overlay--hall .tools__sep {
-    width: auto;
-    height: 1px;
-    margin: 3px 6px;
   }
 
   .overlay--hall .legends {
@@ -354,52 +230,6 @@
     background: var(--surface-sunken);
   }
 
-  .overlay--hall .dock--stats {
-    display: none;
-  }
-
-  .overlay--hall .hall-hint {
-    display: block;
-    bottom: calc(63px + env(safe-area-inset-bottom));
-    left: max(8px, env(safe-area-inset-left));
-  }
-
-  .overlay--hall:has(.insp:not(.insp--peek)) .hall-hint {
-    display: none;
-  }
-}
-
-@media (pointer: coarse) {
-  .hall-hint__mouse { display: none; }
-  .hall-hint__touch { display: inline; }
-}
-
-@media (max-width: 365px) {
-  .overlay--hall .brand__mark { display: none; }
-}
-
-@media (max-width: 1024px) and (max-height: 540px) {
-  .overlay--hall .tools {
-    top: auto;
-    bottom: calc(60px + env(safe-area-inset-bottom));
-    flex-direction: row;
-  }
-
-  .overlay--hall.overlay--no-timeline .tools { top: auto; }
-  .overlay--hall .tools__sep { width: 1px; height: auto; margin: 6px 2px; }
-  .overlay--hall .hall-hint { display: none; }
-  .overlay--hall .view-options__list { top: auto; bottom: calc(100% + 6px); margin-top: 0; }
-}
-
-/* Desktop clock bar: room for the timeline button without wrapping the day label. */
-@media (min-width: 1025px) {
-  .timedock .segmented--compact button {
-    padding: 0 9px;
-  }
-
-  .timebar__clock span {
-    white-space: nowrap;
-  }
 }
 
 /* ---------- Kit page ---------- */

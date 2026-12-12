@@ -84,11 +84,16 @@ Open <http://localhost:5180>. Requires **Node.js 20+** and a browser with WebGL.
 
 | Route | What |
 | --- | --- |
-| `#/hall` | Explore the terminal cutaway or the departures entrance. Use the airport-area selector to frame the curb, check-in, security, gates, arrivals, parking or airside. On phones, tap **Details** for simulation controls and statistics. |
+| `#/hall` | Explore the terminal cutaway or the departures entrance. Use the airport-area selector to frame the curb, check-in, security, gates, arrivals, parking or airside. On phones, tap **Details & controls** to open the panel. |
 | `#/lab` | Simulation problems and design experiments |
 | `#/kit` | Catalog of the hand-built 3D objects |
 
-Explore opens at **08:24** during a simulated turnaround. Select **Follow** to track the active aircraft, or **Entrance** for the bilingual departures canopy. Use **Restart** to begin at 06:00. Press **H** to hide or restore the panels.
+Explore opens at **08:24** during a simulated turnaround. Select **Guide** or press **?** for a seven-stop tour, camera tips and keyboard shortcuts.
+
+- In **Overview**, select **Follow** to track the active aircraft or choose a queue to visit its area. Select a passenger, desk, lane, gate or carousel in the scene to inspect it.
+- Open **Layers** for the crowding heatmap, passenger moods, audio and building visibility.
+- Use **Controls** in any area to adjust demand or restart at 06:00. You can change speed while paused.
+- Press **Space** to play or pause, **T** for the timeline, **H** to hide or restore panels, and **Esc** to go back.
 
 The aircraft liveries, planted courtyards, reflecting pools and apron markings are illustrative. The entrance and check-in furnishings draw on [Kasir’s exterior photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_1.jpg) and [check-in hall photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_4.jpg). The terminal layout and passenger routes are simplified for the simulation.
 
@@ -103,7 +108,7 @@ The aircraft liveries, planted courtyards, reflecting pools and apron markings a
    npm run fetch:mhd -- 2026-10-15 2026-10-21 # a range
    ```
    Files land in `public/data/mhd/`. METAR weather from [aviationweather.gov](https://aviationweather.gov) is included and needs no key.
-4. In the twin, **Terminal → Data → Flights** switches between the synthetic schedule and recorded days. The Lab uses the same setting.
+4. In the twin, **Controls → Flight data & crowding → Flights** switches between the synthetic schedule and recorded days. The Lab uses the same setting.
 
 Google Maps *Popular times* has no API. Copy the bar heights (0–100) by hand into `public/data/mhd/popular-times.csv`. The **Crowding vs Google** chart compares that shape with the simulation's.
 
