@@ -19,7 +19,7 @@ export function CheckInCounter({ state = 'open', number = 12 }: { state?: Counte
       <group position={[-0.4, 0, 0]}>
         {/* passenger-side front, taller */}
         <Block size={[1.6, 1.05, 0.36]} position={[0, 0.525, 0.22]} />
-        <Block size={[1.62, 0.16, 0.04]} position={[0, 0.84, 0.405]} color={palette.blue} />
+        <Block size={[1.62, 0.12, 0.04]} position={[0, 0.84, 0.405]} color="#b4a69b" />
         <Block size={[1.66, 0.05, 0.4]} position={[0, 1.07, 0.24]} color={palette.panel} />
         {/* staff-side desk, lower */}
         <Block size={[1.6, 0.74, 0.44]} position={[0, 0.37, -0.18]} />
@@ -44,24 +44,30 @@ export function CheckInCounter({ state = 'open', number = 12 }: { state?: Counte
 
       {/* sign tower */}
       <Rod radius={0.035} length={2.2} position={[-0.4, 1.1, -0.38]} color={palette.steel} />
-      <Block size={[0.9, 0.42, 0.08]} position={[-0.4, 2.25, -0.38]} color={closed ? palette.panel : palette.blue} />
+      <Block size={[1.24, 0.52, 0.08]} position={[-0.4, 2.25, -0.38]} color="#262e40" />
       <Print
-        width={0.84}
-        height={0.36}
+        width={1.16}
+        height={0.44}
         position={[-0.4, 2.25, -0.335]}
         deps={[state, number]}
+        emissive={!closed}
         draw={(ctx, w, h) => {
-          ctx.fillStyle = closed ? palette.panel : palette.blue
+          ctx.globalAlpha = 1
+          ctx.textAlign = 'left'
+          ctx.fillStyle = closed ? '#444c5d' : '#173e94'
           ctx.fillRect(0, 0, w, h)
-          ctx.fillStyle = closed ? palette.inkMuted : '#ffffff'
+          ctx.fillStyle = closed ? '#626d81' : '#295ab7'
+          ctx.fillRect(0, 0, w * 0.36, h)
+          ctx.fillStyle = '#ffffff'
           ctx.font = `700 ${h * 0.62}px Inter, sans-serif`
           ctx.textBaseline = 'middle'
           ctx.fillText(String(number), w * 0.07, h * 0.54)
           ctx.font = `600 ${h * 0.2}px Inter, sans-serif`
           ctx.globalAlpha = 0.85
-          ctx.fillText('CHECK-IN', w * 0.44, h * 0.38)
-          ctx.font = `500 ${h * 0.2}px Inter, sans-serif`
-          ctx.fillText(closed ? 'Closed' : 'All flights', w * 0.44, h * 0.66)
+          ctx.fillText(closed ? 'CLOSED' : 'CHECK-IN', w * 0.44, h * 0.34)
+          ctx.font = `700 ${h * 0.25}px Vazirmatn, Tahoma, 'Segoe UI', sans-serif`
+          ctx.textAlign = 'right'
+          ctx.fillText(closed ? 'بسته' : 'پذیرش مسافر', w * 0.92, h * 0.71)
         }}
       />
     </group>

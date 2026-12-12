@@ -29,6 +29,7 @@ const GRADES: Grade[] = [
   { h: 0, ...NIGHT },
   { h: 4.6, ...NIGHT },
   { h: 5.6, sky: '#3d416f', hemiSky: '#8a88b8', hemiGround: '#272a46', hemi: 0.72, sun: '#ff9d7a', sunI: 0.45, env: 0.22, night: 0.75 },
+  { h: 6, sky: '#a3a6bc', hemiSky: '#efddd4', hemiGround: '#83849b', hemi: 1.02, sun: '#ffc39b', sunI: 1.02, env: 0.32, night: 0.42 },
   { h: 6.6, sky: '#f0c8b8', hemiSky: '#ffd8c4', hemiGround: '#9ea6cc', hemi: 0.95, sun: '#ffb27f', sunI: 1.2, env: 0.34, night: 0.12 },
   { h: 8, sky: '#dde4f5', hemiSky: '#ffffff', hemiGround: '#c3cdea', hemi: 1.1, sun: '#fff4e6', sunI: 1.8, env: 0.45, night: 0 },
   { h: 12.5, sky: '#dde4f5', hemiSky: '#ffffff', hemiGround: '#c3cdea', hemi: 1.12, sun: '#ffffff', sunI: 1.95, env: 0.45, night: 0 },

@@ -93,9 +93,11 @@
 @media (max-width: 1024px) {
   /* Row 1: brand + nav on the left, hide-panels on the right. */
   .overlay--hall .brand {
-    top: 12px;
-    left: 12px;
-    padding: 6px;
+    top: calc(8px + env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: calc(60px + env(safe-area-inset-right));
+    min-height: 48px;
+    padding: 4px 6px;
     gap: 6px;
   }
 
@@ -104,9 +106,27 @@
     height: 32px;
   }
 
+  .overlay--hall .brand__text {
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .overlay--hall .brand__title {
+    font-size: clamp(12px, 3.4vw, 15px);
+    white-space: nowrap;
+  }
+
+  .overlay--hall .brand__nav {
+    margin-left: 0;
+    gap: 1px;
+    padding: 2px;
+  }
+
   .overlay--hall .brand__nav a {
-    height: 28px;
-    padding: 0 10px;
+    height: 40px;
+    padding: 0 6px;
+    font-size: var(--text-xs);
   }
 
   .helpers-toggle,
@@ -129,14 +149,37 @@
     left: 12px;
   }
 
-  /* Row 2: one compact clock bar; the timeline opens beneath it on demand. */
+  .overlay--hall .helpers-toggle,
+  .overlay--hall .miniclock {
+    top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .overlay--hall .helpers-toggle {
+    right: max(8px, env(safe-area-inset-right));
+  }
+
+  /* Playback and navigation stay visible above the canvas. */
   .overlay--hall .timedock {
-    top: 64px;
-    left: 12px;
-    right: 12px;
+    top: calc(64px + env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
     width: auto;
     transform: none;
     gap: 6px;
+  }
+
+  .overlay--hall .explorebar {
+    align-self: stretch;
+  }
+
+  .overlay--hall .explorebar .segmented button,
+  .overlay--hall .explorebar select {
+    min-height: 44px;
+  }
+
+  .overlay--hall .explorebar select {
+    flex: 1;
+    max-width: none;
   }
 
   .overlay--hall .timebar {
@@ -154,7 +197,7 @@
     display: grid;
     place-items: center;
     min-width: 56px;
-    height: 36px;
+    height: 44px;
     padding: 0 10px;
     border-radius: 10px;
     background: var(--surface-sunken);
@@ -172,9 +215,14 @@
   }
 
   .overlay--hall .timebar__tl {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     margin: 0;
+  }
+
+  .overlay--hall .timebar__play {
+    width: 44px;
+    height: 44px;
   }
 
   .overlay--hall .timeline__head {
@@ -183,19 +231,24 @@
 
   /* Tools: slim column on the right edge, below the clock. */
   .overlay--hall .tools {
-    top: 196px;
-    right: 12px;
+    top: calc(244px + env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
     flex-direction: column;
     padding: 4px;
   }
 
   .overlay--hall.overlay--no-timeline .tools {
-    top: 118px;
+    top: calc(186px + env(safe-area-inset-top));
   }
 
-  .overlay--hall .tools button {
-    width: 36px;
-    height: 36px;
+  .overlay--hall .tools > button,
+  .overlay--hall .view-options summary {
+    width: 44px;
+    height: 44px;
+  }
+
+  .overlay--hall .view-options__list button {
+    min-height: 44px;
   }
 
   .overlay--hall .tools__sep {
@@ -207,13 +260,13 @@
   .overlay--hall .legends {
     display: flex;
     left: 12px;
-    top: 196px;
+    top: calc(244px + env(safe-area-inset-top));
     bottom: auto;
     padding: 8px 10px;
   }
 
   .overlay--hall.overlay--no-timeline .legends {
-    top: 118px;
+    top: calc(186px + env(safe-area-inset-top));
   }
 
   .overlay--hall.overlay--bare .legends {
@@ -241,10 +294,11 @@
     animation: none;
     transition: height 0.28s var(--ease);
     box-shadow: 0 -6px 24px -8px rgb(29 63 179 / 0.25);
+    z-index: 1;
   }
 
   .overlay--hall .insp--peek {
-    height: calc(64px + env(safe-area-inset-bottom));
+    height: calc(52px + env(safe-area-inset-bottom));
   }
 
   .overlay--hall .insp--half {
@@ -252,7 +306,7 @@
   }
 
   .overlay--hall .insp--full {
-    height: calc(100% - 64px);
+    height: calc(100% - 62px - env(safe-area-inset-top));
   }
 
   .overlay--hall .insp__body {
@@ -269,66 +323,72 @@
 
   .overlay--hall .sheet-handle {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 8px;
     width: 100%;
     flex: none;
-    padding: 8px 16px 10px;
-    touch-action: manipulation;
+    gap: 8px;
+    padding: 3px max(12px, env(safe-area-inset-right)) 3px max(12px, env(safe-area-inset-left));
   }
 
-  .sheet-handle__grip {
-    width: 40px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line);
-  }
-
-  .sheet-handle__row {
+  .sheet-handle__main {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    gap: 8px;
-    font-size: var(--text-xs);
+    flex: 1;
+    gap: 10px;
+    min-height: 44px;
+  }
+
+  .sheet-handle__main span {
     color: var(--ink-muted);
-    white-space: nowrap;
   }
 
-  .sheet-handle__row b {
-    color: var(--ink);
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sheet-handle__chev {
-    display: grid;
-    place-items: center;
-    color: var(--ink);
-    transition: transform 0.2s var(--ease);
-  }
-
-  .sheet-handle--full .sheet-handle__chev {
+  .sheet-handle__main[aria-expanded='true'] svg {
     transform: rotate(180deg);
   }
 
-  /* The sheet's handle replaces the stats dock and the hint. */
-  .overlay--hall .dock--stats,
-  .overlay--hall .hint {
+  .sheet-handle__size {
+    min-height: 44px;
+    padding-inline: 10px;
+    border-radius: 9px;
+    color: var(--ink-muted);
+    background: var(--surface-sunken);
+  }
+
+  .overlay--hall .dock--stats {
     display: none;
   }
 
-  /* Zone tabs scroll sideways instead of squeezing. */
-  .overlay--hall .zone-tabs {
-    overflow-x: auto;
-    scrollbar-width: none;
+  .overlay--hall .hall-hint {
+    display: block;
+    bottom: calc(63px + env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left));
   }
 
-  .overlay--hall .zone-tabs button {
-    flex: none;
-    padding: 0 10px;
+  .overlay--hall:has(.insp:not(.insp--peek)) .hall-hint {
+    display: none;
   }
+}
+
+@media (pointer: coarse) {
+  .hall-hint__mouse { display: none; }
+  .hall-hint__touch { display: inline; }
+}
+
+@media (max-width: 365px) {
+  .overlay--hall .brand__mark { display: none; }
+}
+
+@media (max-width: 1024px) and (max-height: 540px) {
+  .overlay--hall .tools {
+    top: auto;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    flex-direction: row;
+  }
+
+  .overlay--hall.overlay--no-timeline .tools { top: auto; }
+  .overlay--hall .tools__sep { width: 1px; height: auto; margin: 6px 2px; }
+  .overlay--hall .hall-hint { display: none; }
+  .overlay--hall .view-options__list { top: auto; bottom: calc(100% + 6px); margin-top: 0; }
 }
 
 /* Desktop clock bar: room for the timeline button without wrapping the day label. */

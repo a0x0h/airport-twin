@@ -11,6 +11,7 @@ export const Icon = ({ d, size = 18 }: { d: ReactNode; size?: number }) => (
 export const icons = {
   plus: <path d="M10 4.5v11M4.5 10h11" />,
   minus: <path d="M4.5 10h11" />,
+  more: <path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth={3} />,
   home: <path d="M3.5 9 10 3.5 16.5 9v7a.5.5 0 0 1-.5.5h-3.5v-4.5h-5v4.5H4a.5.5 0 0 1-.5-.5Z" />,
   back: <path d="M12 4.5 6.5 10l5.5 5.5" />,
   play: <path d="M6.5 4.5v11l9-5.5Z" fill="currentColor" />,
@@ -88,24 +89,24 @@ export const icons = {
 
 export type Route = 'hall' | 'lab' | 'kit'
 
-export function Brand({ route, sub }: { route: Route; sub: string }) {
+export function Brand({ route, sub }: { route: Route; sub?: string }) {
   return (
     <header className="brand card">
       <span className="brand__mark">
         <Icon d={icons.cube} size={18} />
       </span>
       <div className="brand__text">
-        <div className="brand__title">Airport Twin</div>
-        <div className="brand__sub">{sub}</div>
+        <div className="brand__title">{route === 'hall' ? 'Mashhad Airport' : 'Airport Twin'}</div>
+        {route === 'hall' ? <div className="brand__sub" lang="fa" dir="rtl">فرودگاه مشهد · <bdi>MHD</bdi></div> : <div className="brand__sub">{sub}</div>}
       </div>
       <nav className="brand__nav segmented" aria-label="Views">
-        <a href="#/hall" className={route === 'hall' ? 'on' : ''}>
-          Hall
+        <a href="#/hall" className={route === 'hall' ? 'on' : ''} aria-current={route === 'hall' ? 'page' : undefined}>
+          Explore
         </a>
-        <a href="#/lab" className={route === 'lab' ? 'on' : ''}>
+        <a href="#/lab" className={route === 'lab' ? 'on' : ''} aria-current={route === 'lab' ? 'page' : undefined}>
           Lab
         </a>
-        <a href="#/kit" className={route === 'kit' ? 'on' : ''}>
+        <a href="#/kit" className={route === 'kit' ? 'on' : ''} aria-current={route === 'kit' ? 'page' : undefined}>
           Kit
         </a>
       </nav>

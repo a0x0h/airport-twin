@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeBufferGeometries } from 'three-stdlib'
@@ -7,6 +7,7 @@ import { sky, useNightGlow } from '../../scene/daylight'
 import { glass, glow, surface, tint } from '../materials'
 import { Ball, Block, Print, Rod, Wheel } from '../primitives'
 import { Person } from './Person'
+import { useTerminalSurface } from './mhdSurfaces'
 
 /**
  * Mashhad (MHD) landside kit, modelled on the terminal's entrance canopy:
@@ -34,37 +35,43 @@ const capitalGeo = new THREE.LatheGeometry(
     [0.7, 1.0],
     [0.66, CAP_H],
   ].map(([r, y]) => new THREE.Vector2(r, y)),
-  32,
+  8,
 )
 
-/** Eight curved ribs leaving the capital rim, twisting slightly so neighbours interlace. */
+/** Curved branches sweep outward from the faceted gold capital. */
 const ribGeo = (() => {
   const parts: THREE.BufferGeometry[] = []
   const top = SHAFT_H + CAP_H
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + Math.PI / 8
     const reach = i % 2 ? 3.3 : 2.7
-    const twist = i % 2 ? 0.32 : -0.32
+    const twist = i % 2 ? 0.16 : -0.16
     const at = (r: number, y: number, da = 0) => new THREE.Vector3(Math.cos(a + da) * r, y, Math.sin(a + da) * r)
-    const curve = new THREE.CubicBezierCurve3(at(0.6, top - 0.04), at(1.2, top + 0.3), at(reach * 0.75, CANOPY_Y - 0.25, twist * 0.5), at(reach, CANOPY_Y - 0.05, twist))
-    parts.push(new THREE.TubeGeometry(curve, 20, 0.085, 7, false))
+    const curve = new THREE.CubicBezierCurve3(at(0.48, top - 0.04), at(0.83, top + 0.54), at(reach * 0.76, CANOPY_Y - 0.13, twist * 0.5), at(reach, CANOPY_Y - 0.04, twist))
+    parts.push(new THREE.TubeGeometry(curve, 14, 0.11, 8, false))
   }
-  return mergeBufferGeometries(parts)!
+  const geometry = mergeBufferGeometries(parts)!
+  parts.forEach((part) => part.dispose())
+  return geometry
 })()
 
 export function TreeColumn({ ribs = true }: { ribs?: boolean }) {
-  const gold = useNightGlow(palette.gold, undefined, 0.9)
+  const gold = useNightGlow('#c29a4f', undefined, 0.5)
   // Uplighters wash the white shafts and ribs after dark.
   const white = useNightGlow('#f4efe6', undefined, 0.32)
-  useMemo(() => {
-    gold.metalness = 0.55
-    gold.roughness = 0.32
+  useEffect(() => {
+    gold.metalness = 0.34
+    gold.roughness = 0.39
+    gold.flatShading = true
+    gold.needsUpdate = true
   }, [gold])
   return (
     <group>
       <Block size={[0.9, 0.12, 0.9]} radius={0.04} position={[0, 0.06, 0]} color={palette.panel} />
       <Rod radius={0.26} length={SHAFT_H} segments={28} position={[0, SHAFT_H / 2, 0]} material={white} />
       <mesh geometry={capitalGeo} position={[0, SHAFT_H, 0]} material={gold} castShadow />
+      <Rod radius={0.36} length={0.15} position={[0, SHAFT_H + 0.04, 0]} material={white} />
+      <Rod radius={0.72} length={0.12} position={[0, SHAFT_H + CAP_H, 0]} material={white} />
       {ribs && <mesh geometry={ribGeo} material={white} castShadow />}
     </group>
   )
@@ -79,6 +86,7 @@ export function TreeColumn({ ribs = true }: { ribs?: boolean }) {
  * and a ceiling that glows warm around each column after dark.
  */
 export function CanopyRoof({ x0, x1, z0, z1, columns }: { x0: number; x1: number; z0: number; z1: number; columns: [number, number][] }) {
+  const soffit = useTerminalSurface('soffit', x1 - x0, z1 - z0)
   const slab = useMemo(() => {
     // Section in (z, y): flat soffit, thick back, tapered nose toward +Z.
     const shape = new THREE.Shape(
@@ -107,7 +115,7 @@ export function CanopyRoof({ x0, x1, z0, z1, columns }: { x0: number; x1: number
     g.fillRect(0, 0, c.width, c.height)
     for (const [cx, cz] of columns) {
       const px = ((cx - x0) / (x1 - x0)) * c.width
-      const py = ((cz - z0) / (z1 - z0)) * c.height
+      const py = ((z1 - cz) / (z1 - z0)) * c.height
       const r = (3.6 / (x1 - x0)) * c.width
       const grad = g.createRadialGradient(px, py, 0, px, py, r)
       grad.addColorStop(0, 'rgba(255,230,180,1)')
@@ -121,9 +129,12 @@ export function CanopyRoof({ x0, x1, z0, z1, columns }: { x0: number; x1: number
   }, [x0, x1, z0, z1, columns])
 
   const ceiling = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: palette.shell, emissive: '#ffffff', emissiveMap: ceilingTex, emissiveIntensity: 0, roughness: 0.6, side: THREE.DoubleSide }),
-    [ceilingTex],
+    () => new THREE.MeshStandardMaterial({ map: soffit, emissive: '#ffffff', emissiveMap: ceilingTex, emissiveIntensity: 0, roughness: 0.6 }),
+    [ceilingTex, soffit],
   )
+  useEffect(() => () => slab.dispose(), [slab])
+  useEffect(() => () => ceilingTex.dispose(), [ceilingTex])
+  useEffect(() => () => ceiling.dispose(), [ceiling])
   useFrame(() => {
     ceiling.emissiveIntensity = sky.night * 1.1
   })

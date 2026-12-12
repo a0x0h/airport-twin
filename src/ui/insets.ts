@@ -15,8 +15,7 @@ export function useMeasuredInsets(root: RefObject<HTMLDivElement | null>, hidden
     const measure = () => {
       const el = root.current
       if (!el) return
-      const w = innerWidth
-      const h = innerHeight
+      const { width: w, height: h } = el.getBoundingClientRect()
       if (hidden) {
         uiInsets.current = { l: 16, r: 16, t: 64, b: 16 }
         return
@@ -31,10 +30,14 @@ export function useMeasuredInsets(root: RefObject<HTMLDivElement | null>, hidden
       const insp = rect('.insp')
       const dock = rect('.dock')
       if (isCompact()) {
+        const t = (top?.bottom ?? 60) + 8
         const bottoms = [insp ? h - insp.top : 0, dock ? h - dock.top : 0]
-        uiInsets.current = { l: 12, r: tools ? w - tools.left + 8 : 12, t: (top?.bottom ?? 60) + 8, b: Math.max(16, ...bottoms) + 8 }
+        // Keep a useful frame behind the expanded sheet, even in landscape.
+        const b = Math.min(Math.max(16, ...bottoms) + 8, Math.max(16, h - t - h * 0.26))
+        uiInsets.current = { l: 12, r: tools && tools.width < w / 4 ? w - tools.left + 8 : 12, t, b }
       } else {
-        uiInsets.current = { l: 40, r: insp ? w - insp.left + 16 : 40, t: (top?.bottom ?? 90) + 12, b: dock ? h - dock.top + 12 : 40 }
+        const rightEdge = tools?.left ?? insp?.left
+        uiInsets.current = { l: 40, r: rightEdge === undefined ? 40 : w - rightEdge + 12, t: (top?.bottom ?? 90) + 12, b: dock ? h - dock.top + 12 : 40 }
       }
     }
     let settle = 0

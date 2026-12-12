@@ -77,9 +77,11 @@ Open <http://localhost:5180>. Requires **Node.js 20+** and a browser with WebGL.
 
 | Route | What |
 | --- | --- |
-| `#/hall` | The live twin. Zone tabs: All, Curb, Check-in, Security, Gates, Arrivals, Parking, Airside. |
+| `#/hall` | Explore the terminal cutaway or the departures entrance. Use the airport-area selector to frame the curb, check-in, security, gates, arrivals, parking or airside. On phones, tap **Details** for simulation controls and statistics. |
 | `#/lab` | Simulation problems and design experiments |
 | `#/kit` | Catalog of the hand-built 3D objects |
+
+The entrance and check-in furnishings draw on [Kasir’s exterior photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_1.jpg) and [check-in hall photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_4.jpg). The terminal layout and passenger routes are simplified for the simulation.
 
 ## Replay real days at MHD
 

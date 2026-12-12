@@ -598,15 +598,6 @@
   color: #3d4a8f;
 }
 
-.zone-tabs {
-  margin: -4px -4px 18px;
-}
-
-.zone-tabs button {
-  height: 30px;
-  font-size: var(--text-sm);
-}
-
 .section__title {
   display: flex;
   justify-content: space-between;
@@ -846,11 +837,6 @@
 
 /* ---------- v0.4: gates ---------- */
 
-.zone-tabs button {
-  padding: 0 6px;
-  font-size: 12px;
-}
-
 .gates {
   display: flex;
   flex-direction: column;
@@ -933,8 +919,43 @@
   color: var(--blue-deep);
 }
 
-.zone-tabs button {
-  padding: 0 4px;
+.view-options summary {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  list-style: none;
+  cursor: pointer;
+}
+
+.view-options summary::-webkit-details-marker {
+  display: none;
+}
+
+.view-options[open] summary,
+.view-options summary:hover {
+  background: var(--surface-sunken);
+}
+
+.view-options__list {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  padding: 5px;
+  min-width: 180px;
+}
+
+.tools .view-options__list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 8px;
+  white-space: nowrap;
 }
 
 .note {
@@ -967,6 +988,58 @@
 .timedock .timebar {
   position: static;
   transform: none;
+}
+
+.explorebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 5px;
+  border-radius: var(--radius-md);
+}
+
+.explorebar .segmented button {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+
+.explorebar select {
+  min-width: 0;
+  min-height: 38px;
+  max-width: 170px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.explorebar select:focus-visible,
+.brand a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.overlay--hall .brand__sub {
+  width: max-content;
+  font-family: Vazirmatn, Tahoma, sans-serif;
+}
+
+.overlay--hall .hall-hint {
+  bottom: 76px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.hall-hint__touch {
+  display: none;
 }
 
 .timeline {
@@ -1081,7 +1154,7 @@
   transition: width 0.15s linear;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1420px) {
   .timedock {
     top: 84px;
     left: 20px;
@@ -1233,21 +1306,6 @@
   .legends {
     display: none;
   }
-}
-
-/* Seven zones no longer fit the card: the tab row scrolls sideways at every size. */
-.zone-tabs {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.zone-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.zone-tabs button {
-  flex: none;
-  padding: 0 8px;
 }
 
 /* P1 bay map: two aisles, each with a row of bays either side. */

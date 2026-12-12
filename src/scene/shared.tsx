@@ -92,9 +92,9 @@ export function frameBox(
   camera: THREE.Camera,
   size: { width: number; height: number },
   box: THREE.Box3,
-  opts: { tight?: boolean; maxZoom?: number; animate?: boolean } = {},
+  opts: { tight?: boolean; maxZoom?: number; animate?: boolean; eyeDistance?: number } = {},
 ) {
-  const { tight = false, animate = true } = opts
+  const { tight = false, animate = true, eyeDistance = 60 } = opts
   const maxZoom = opts.maxZoom ?? (tight ? 150 : 90)
   if (box.isEmpty()) return
   const target = c.getTarget(new THREE.Vector3())
@@ -116,8 +116,8 @@ export function frameBox(
 
   const ins = overlayInsets(size.width, size.height)
   const fill = tight ? 0.62 : 0.94
-  const availW = (size.width - ins.l - ins.r) * fill
-  const availH = (size.height - ins.t - ins.b) * fill
+  const availW = Math.max(32, size.width - ins.l - ins.r) * fill
+  const availH = Math.max(32, size.height - ins.t - ins.b) * fill
   const zoom = Math.min(availW / (x1 - x0), availH / (y1 - y0), maxZoom)
 
   const depth = box.getCenter(new THREE.Vector3()).dot(dir)
@@ -128,7 +128,7 @@ export function frameBox(
     .addScaledVector(dir, depth)
     .addScaledVector(right, -(ins.l - ins.r) / 2 / zoom)
     .addScaledVector(up, (ins.t - ins.b) / 2 / zoom)
-  const eye = t.clone().addScaledVector(dir, 60)
+  const eye = t.clone().addScaledVector(dir, eyeDistance)
   void c.setLookAt(eye.x, eye.y, eye.z, t.x, t.y, t.z, animate)
   void c.zoomTo(zoom, animate)
 }

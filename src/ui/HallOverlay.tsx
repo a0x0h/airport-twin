@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { flightStatus, hhmm, upcoming, type FlightStatus } from '../data/flights'
 import type { StateTone } from '../design/tokens'
 import { toneColor } from '../design/tokens'
-import { presetOf, SPEEDS, useHall, WALL_PRESETS, type Layers, type Sheet, type Zone } from '../hallStore'
+import { presetOf, SPEEDS, useHall, WALL_PRESETS, type Layers, type Zone } from '../hallStore'
 import { useMeasuredInsets } from './insets'
 import { counterLabel, HEAT_PEAK, laneLabel, moodBand, phaseLabel } from '../scene/Hall'
 import { designs, type DesignId } from '../sim/designs'
@@ -516,15 +516,13 @@ function SecurityTab() {
 
 function CurbTab() {
   const stats = useHall((s) => s.stats)
-  const setLayers = useHall((s) => s.setLayers)
-  const view = useHall((s) => s.view)
   const sim = useHall((s) => s.sim)
   const walkingIn = [...sim.pax.values()].filter((p) => p.phase === 'toTerminal').length
   return (
     <>
       <div className="insp__head">
         <h2 className="insp__title">Departures curb</h2>
-        <p className="insp__desc">MHD's signature frontage: a cantilevered canopy on white tree-columns with gold capitals, palms and backlit signs. Every passenger arrives by taxi or car at one of four drop-off bays.</p>
+        <p className="insp__desc">White columns with faceted gold capitals support the departures canopy. The patterned stone walkway runs past the bronze-framed glass entrance to the taxi curb.</p>
       </div>
       <div className="kpis">
         <Kpi label="Vehicles now" value={stats.vehiclesNow} sub="dropping off" />
@@ -534,16 +532,6 @@ function CurbTab() {
       </div>
       <Section title="Architecture">
         <LayerControls />
-        <button
-          className="btn btn--block btn--primary"
-          onClick={() => {
-            setLayers(WALL_PRESETS[0].layers)
-            view('street')
-          }}
-        >
-          Street view of the canopy
-        </button>
-        <p className="note">Best after dark, when the ribbed ceiling and gold capitals light up. Pick a zone tab to return.</p>
       </Section>
     </>
   )
@@ -809,8 +797,8 @@ function AirsideTab() {
 }
 
 const ZONES: { id: Zone; label: string }[] = [
-  { id: 'terminal', label: 'All' },
-  { id: 'landside', label: 'Curb' },
+  { id: 'terminal', label: 'Terminal' },
+  { id: 'landside', label: 'Departures curb' },
   { id: 'checkin', label: 'Check-in' },
   { id: 'security', label: 'Security' },
   { id: 'gates', label: 'Gates' },
@@ -819,29 +807,28 @@ const ZONES: { id: Zone; label: string }[] = [
   { id: 'airside', label: 'Airside' },
 ]
 
-function Overview() {
+function ExploreBar() {
   const zone = useHall((s) => s.zone)
   const setZone = useHall((s) => s.setZone)
+  const entrance = useHall((s) => s.entrance)
+  const view = useHall((s) => s.view)
   return (
-    <>
-      <div className="segmented zone-tabs" role="tablist" aria-label="Zone">
-        {ZONES.map((z) => (
-          <button
-            key={z.id}
-            role="tab"
-            aria-selected={zone === z.id}
-            className={zone === z.id ? 'on' : ''}
-            ref={(el) => {
-              if (el && zone === z.id) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-            }}
-            onClick={() => setZone(z.id)}
-          >
-            {z.label}
-          </button>
-        ))}
+    <nav className="explorebar card" aria-label="Explore the airport">
+      <div className="segmented" role="group" aria-label="Camera view">
+        <button aria-pressed={!entrance} className={!entrance ? 'on' : ''} onClick={() => setZone('terminal')}>Overview</button>
+        <button aria-pressed={entrance} className={entrance ? 'on' : ''} onClick={() => view('street')}>Entrance</button>
       </div>
-      {zone === 'terminal' ? <TerminalTab /> : zone === 'landside' ? <CurbTab /> : zone === 'checkin' ? <CheckinTab /> : zone === 'security' ? <SecurityTab /> : zone === 'gates' ? <GatesTab /> : zone === 'arrivals' ? <ArrivalsTab /> : zone === 'parking' ? <ParkingTab /> : <AirsideTab />}
-    </>
+      <select aria-label="Airport area" value={zone} onChange={(e) => setZone(e.target.value as Zone)}>
+        {ZONES.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
+      </select>
+    </nav>
+  )
+}
+
+function Overview() {
+  const zone = useHall((s) => s.zone)
+  return (
+    zone === 'terminal' ? <TerminalTab /> : zone === 'landside' ? <CurbTab /> : zone === 'checkin' ? <CheckinTab /> : zone === 'security' ? <SecurityTab /> : zone === 'gates' ? <GatesTab /> : zone === 'arrivals' ? <ArrivalsTab /> : zone === 'parking' ? <ParkingTab /> : <AirsideTab />
   )
 }
 
@@ -1278,34 +1265,24 @@ function AircraftDetail({ stand }: { stand: number }) {
 
 /* ------------------------------------------------------------------ */
 
-const SHEET_NEXT: Record<Sheet, Sheet> = { peek: 'half', half: 'full', full: 'peek' }
-
-/** Phone-only grab handle: live summary when resting, tap to raise or lower the sheet. */
+/** Keep the sheet dismissible at either open height. */
 function SheetHandle() {
   const s = useHall((st) => st.stats)
   const sheet = useHall((st) => st.ui.sheet)
   const setUi = useHall((st) => st.setUi)
   return (
-    <button className={`sheet-handle sheet-handle--${sheet}`} onClick={() => setUi({ sheet: SHEET_NEXT[sheet] })} aria-label={sheet === 'full' ? 'Collapse panel' : 'Expand panel'}>
-      <span className="sheet-handle__grip" />
-      <span className="sheet-handle__row">
-        <span>
-          Inside <b>{s.inHall}</b>
-        </span>
-        <span>
-          Check-in <b>{s.inQueue}</b>
-        </span>
-        <span>
-          Security <b>{s.secInQueue}</b>
-        </span>
-        <span>
-          Missed <b className={s.missed ? 'tone tone--fault' : ''}>{s.missed}</b>
-        </span>
-        <span className="sheet-handle__chev">
-          <Icon d={icons.chevronUp} size={16} />
-        </span>
-      </span>
-    </button>
+    <div className={`sheet-handle sheet-handle--${sheet}`}>
+      <button className="sheet-handle__main" onClick={() => setUi({ sheet: sheet === 'peek' ? 'half' : 'peek' })} aria-expanded={sheet !== 'peek'} aria-controls="hall-details">
+        <Icon d={icons.chevronUp} size={16} />
+        <strong>Details</strong>
+        <span>{s.inHall} inside</span>
+      </button>
+      {sheet !== 'peek' && (
+        <button className="sheet-handle__size" onClick={() => setUi({ sheet: sheet === 'full' ? 'half' : 'full' })}>
+          {sheet === 'full' ? 'Half screen' : 'Full screen'}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -1314,9 +1291,9 @@ function Inspector() {
   const sheet = useHall((s) => s.ui.sheet)
   const key = sel ? `${sel.kind}:${sel.id}` : 'overview'
   return (
-    <aside className={`insp card insp--${sheet}`}>
+    <aside className={`insp card insp--${sheet}`} aria-label="Airport details">
       <SheetHandle />
-      <div className="insp__body" key={key}>
+      <div className="insp__body" id="hall-details" key={key}>
       {sel?.kind === 'counter' ? (
         <CounterDetail id={sel.id} />
       ) : sel?.kind === 'lane' ? (
@@ -1340,7 +1317,7 @@ function Inspector() {
 function Dock() {
   const s = useHall((st) => st.stats)
   return (
-    <div className="dock dock--stats card" aria-live="polite">
+    <div className="dock dock--stats card" aria-label="Simulation statistics">
       <span>
         In terminal <b>{s.inHall}</b>
       </span>
@@ -1417,6 +1394,7 @@ function WallsButton() {
       title={`${current?.label ?? 'Custom layers'} · click for ${current ? next.label : 'Cutaway'}`}
     >
       <Icon d={current?.id === 'down' ? icons.wallsDown : current?.id === 'cutaway' ? icons.wallsCut : icons.walls} />
+      <span>{current?.label ?? 'Custom layers'}</span>
     </button>
   )
 }
@@ -1430,12 +1408,15 @@ function OverlayButtons() {
     <>
       <button className={overlays.moods ? 'on' : ''} aria-pressed={overlays.moods} onClick={() => setOverlay('moods', !overlays.moods)} aria-label="Mood markers" title="Mood markers">
         <Icon d={icons.mood} />
+        <span>Mood markers</span>
       </button>
       <button className={overlays.crowding ? 'on' : ''} aria-pressed={overlays.crowding} onClick={() => setOverlay('crowding', !overlays.crowding)} aria-label="Crowding heatmap" title="Crowding heatmap">
         <Icon d={icons.heat} />
+        <span>Crowding heatmap</span>
       </button>
       <button className={sound ? 'on' : ''} aria-pressed={sound} onClick={() => setSound(!sound)} aria-label={sound ? 'Mute ambience' : 'Play ambience'} title={sound ? 'Mute ambience' : 'Ambient sound'}>
         <Icon d={sound ? icons.sound : icons.mute} />
+        <span>Ambient sound</span>
       </button>
     </>
   )
@@ -1539,8 +1520,7 @@ export function HallOverlay() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey) return
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
       setUi({ helpers: !useHall.getState().ui.helpers })
     }
     addEventListener('keydown', onKey)
@@ -1561,20 +1541,30 @@ export function HallOverlay() {
   return (
     <div className={`overlay overlay--hall ${ui.timeline ? '' : 'overlay--no-timeline'}`} ref={root}>
       <HelpersToggle />
-      <Brand route="hall" sub="MHD · Mashhad · v0.9" />
+      <Brand route="hall" />
       <div className="timedock">
         <TimeBar />
+        <ExploreBar />
         {ui.timeline && <Timeline />}
       </div>
       <Tools view={view}>
-        <WallsButton />
-        <OverlayButtons />
+        <details className="view-options" onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !e.currentTarget.open) return
+          e.currentTarget.open = false
+          e.currentTarget.querySelector('summary')?.focus()
+        }}>
+          <summary aria-label="View options" title="View options"><Icon d={icons.more} /></summary>
+          <div className="view-options__list card" aria-label="Scene options" role="group">
+            <WallsButton />
+            <OverlayButtons />
+          </div>
+        </details>
       </Tools>
       <Inspector />
       <Dock />
       <Legends />
       <SoundDriver />
-      <p className="hint">Click a counter, lane, gate, passenger or aircraft · Drag to orbit · Scroll to zoom · Shift + scroll to move through time</p>
+      <p className="hint hall-hint"><span className="hall-hint__mouse">Drag to orbit · Scroll to zoom · Click objects for details</span><span className="hall-hint__touch">Drag to orbit · Pinch to zoom · Tap objects</span></p>
     </div>
   )
 }

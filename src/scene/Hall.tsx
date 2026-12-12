@@ -10,6 +10,7 @@ import { Aircraft, JetBridge } from '../kit/objects/aircraft'
 import { BaggageCart, BaggageTug, ControlTower } from '../kit/objects/airside'
 import { EGate, GatePodium, ServiceDesk, ShopFront } from '../kit/objects/gate'
 import { Bench, CafeCounter, CafeTable, CanopyRoof, CANOPY_Y, Car, CurbLight, FA, FlowerBox, Lift, Lightbox, PalmPlanter, PrayerRugs, StreetLamp, TreeColumn } from '../kit/objects/mashhad'
+import { CheckInBackdrop, DeparturesSign, TerminalFloor } from '../kit/objects/mhdSurfaces'
 import { Person, PersonLite, type Motion } from '../kit/objects/Person'
 import { ReclaimTable, SearchStation, Tray, TrayReturn, WalkthroughArch, XRayScanner } from '../kit/objects/security'
 import { BagDrop, CheckInCounter, FlightBoard, Planter, QueueLane, SeatingRow, type BoardRow } from '../kit/objects/terminal'
@@ -122,15 +123,17 @@ function Fascia({ x, z, width, title, sub, fa }: { x: number; z: number; width: 
  * Glass curtain wall running along X at `z`, with optional door gaps.
  * Panes glow warm after dark.
  */
-function GlassWall({ from, to, z, gaps = [], height = FACADE_H, glow = 0.55 }: { from: number; to: number; z: number; gaps?: [number, number][]; height?: number; glow?: number }) {
+function GlassWall({ from, to, z, gaps = [], height = FACADE_H, glow = 0.55, frontage = false }: { from: number; to: number; z: number; gaps?: [number, number][]; height?: number; glow?: number; frontage?: boolean }) {
   const pane = useNightGlow('#ffd9a0', undefined, glow)
   useEffect(() => {
     pane.transparent = true
-    pane.opacity = 0.32
+    pane.opacity = frontage ? 0.72 : 0.32
     pane.roughness = 0.08
     pane.depthWrite = false
-    pane.color.set(palette.glass)
-  }, [pane])
+    pane.color.set(frontage ? '#50615d' : palette.glass)
+    pane.metalness = frontage ? 0.32 : 0
+  }, [pane, frontage])
+  const frame = frontage ? '#9d8860' : palette.panel
   // Split the run into solid spans around the gaps.
   const spans = useMemo(() => {
     const out: [number, number][] = []
@@ -152,17 +155,20 @@ function GlassWall({ from, to, z, gaps = [], height = FACADE_H, glow = 0.55 }: {
     <group position={[0, 0, z]}>
       {spans.map(([a, b]) => (
         <group key={a}>
-          <Block size={[b - a, 0.5, 0.3]} position={[(a + b) / 2, 0.25, 0]} />
+          <Block size={[b - a, 0.5, 0.3]} position={[(a + b) / 2, 0.25, 0]} color={frontage ? '#b5a091' : palette.shell} />
           <mesh position={[(a + b) / 2, 0.5 + (height - 0.5) / 2, 0]} material={pane}>
             <boxGeometry args={[b - a, height - 0.5, 0.05]} />
           </mesh>
+          {frontage && [0.28, 0.54, 0.79].map((level) => (
+            <Block key={level} size={[b - a, 0.045, 0.09]} position={[(a + b) / 2, height * level, 0.015]} color={frame} />
+          ))}
         </group>
       ))}
       {mullions.map((x) => (
-        <Block key={x} size={[0.12, height, 0.18]} position={[x, height / 2, 0]} color={palette.panel} />
+        <Block key={x} size={[frontage ? 0.065 : 0.12, height, 0.13]} position={[x, height / 2, 0]} color={frame} />
       ))}
       <Block size={[to - from + 0.4, 0.4, 0.5]} position={[(from + to) / 2, height + 0.2, 0]} />
-      <Block size={[to - from + 0.42, 0.08, 0.52]} position={[(from + to) / 2, height + 0.02, 0]} color={palette.blue} />
+      <Block size={[to - from + 0.42, 0.08, 0.52]} position={[(from + to) / 2, height + 0.02, 0]} color={frontage ? frame : palette.blue} />
     </group>
   )
 }
@@ -351,6 +357,7 @@ function Forecourt() {
     <group>
       {/* plaza, curb and road */}
       <Block size={[PLAZA.maxX - PLAZA.minX, 0.2, PLAZA.maxZ - PLAZA.minZ]} radius={0.04} position={[(PLAZA.minX + PLAZA.maxX) / 2, -0.1, (PLAZA.minZ + PLAZA.maxZ) / 2]} color={palette.stone} />
+      <TerminalFloor bounds={PLAZA} kind="forecourt" />
       <Block size={[PLAZA.maxX - PLAZA.minX, 0.22, 0.3]} radius={0.04} position={[(PLAZA.minX + PLAZA.maxX) / 2, -0.09, CURB_Z - 0.15]} color={palette.panel} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, (ROAD.minZ + ROAD.maxZ) / 2]} material={surface('#c3cbe0')} receiveShadow>
         <planeGeometry args={[ROAD.maxX - ROAD.minX, ROAD.maxZ - ROAD.minZ]} />
@@ -508,6 +515,7 @@ function Building() {
   return (
     <group>
       <Block size={[maxX - minX + 0.6, 0.2, maxZ - minZ + 0.6]} radius={0.05} position={[(minX + maxX) / 2, -0.1, (minZ + maxZ) / 2]} color={palette.slab} />
+      <TerminalFloor bounds={HALL} kind="granite" />
       <Block size={[CONC.maxX - CONC.minX + 0.6, 0.2, CONC.maxZ - CONC.minZ + 0.3]} radius={0.05} position={[(CONC.minX + CONC.maxX) / 2, -0.1, (CONC.minZ + CONC.maxZ) / 2 - 0.15]} color={palette.slab} />
       {/* concourse walkway strip */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(CONC.minX + CONC.maxX) / 2, 0.002, -9.4]} material={surface('#e6ecfa')} receiveShadow>
@@ -549,7 +557,7 @@ function Building() {
       {/* walls */}
       {walls === 'full' ? (
         // Full-height glazed frontage under the canopy, as at MHD.
-        <GlassWall from={minX} to={maxX} z={maxZ} gaps={[[DOOR[0] - doorHalf - 0.5, DOOR[0] + doorHalf + 0.5]]} height={CANOPY_Y - 0.15} />
+        <GlassWall from={minX} to={maxX} z={maxZ} gaps={[[DOOR[0] - doorHalf - 0.5, DOOR[0] + doorHalf + 0.5]]} height={CANOPY_Y - 0.15} frontage />
       ) : walls === 'low' ? (
         <>
           <Wall from={[minX, maxZ]} to={[DOOR[0] - doorHalf - 0.22, maxZ]} />
@@ -574,7 +582,7 @@ function Building() {
 
       {walls !== 'off' && (
         <>
-          <Portal at={DOOR} yaw={0} width={2 * doorHalf + 0.6} label="Departures" fa="پرواز خارجی" />
+          <Portal at={DOOR} yaw={0} width={2 * doorHalf + 0.6} label="Departures" fa="خروجی پروازها" />
           {[-1, 1].map((s) => (
             <mesh key={s} position={[DOOR[0] + s * (doorHalf + 0.7), 1.15, DOOR[1] - 0.2]} material={glass}>
               <boxGeometry args={[1.2, 2.2, 0.04]} />
@@ -582,10 +590,12 @@ function Building() {
           ))}
         </>
       )}
+      {walls === 'full' && <DeparturesSign x={DOOR[0] - 2} z={maxZ + 0.22} />}
       <Portal at={EXIT} yaw={Math.PI / 2} width={2 * exitHalf + 0.4} label="Security" fa="بازرسی" />
       {walls !== 'off' && <Portal at={[SEC_EXIT[0], SEC_EXIT[1] + 0.2]} yaw={0} width={2.8} label="Gates A1–A3" fa="گیت‌ها" />}
 
       <Fascia x={0} z={-6.6} width={design === 'proposed' ? 12 : 10} title="Check-in" sub={design === 'proposed' ? 'Counters 11 – 14 · Bag drop 15 – 17' : 'Counters 11 – 15'} fa="پذیرش" />
+      <CheckInBackdrop width={design === 'proposed' ? 22 : 17} x={0} z={-7.25} />
       <Fascia x={-25} z={-6.6} width={9} title="Security" sub={design === 'proposed' ? 'Smart lanes 1 – 4' : 'Lanes 1 – 3'} fa="بازرسی" />
 
       {/* decor */}
@@ -1847,6 +1857,7 @@ function SimDriver() {
 /* ------------------------------------------------------------------ */
 
 const box = (x0: number, z0: number, x1: number, z1: number, h = 2.4) => new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, h, z1))
+const entranceBox = box(DOOR[0] - 13, HALL.maxZ, DOOR[0] + 4, CANOPY.z1, CANOPY_Y + 0.6)
 
 export const zoneBoxes: Record<Zone, THREE.Box3> = {
   terminal: box(SEC.minX, CONC.minZ - 6, CONC.maxX, ROAD.minZ + 4),
@@ -1861,44 +1872,47 @@ export const zoneBoxes: Record<Zone, THREE.Box3> = {
 
 function Director() {
   const ref = useRef<CameraControls>(null)
-  const camera = useThree((s) => s.camera)
+  const camera = useThree((s) => s.camera as THREE.OrthographicCamera)
   const size = useThree((s) => s.size)
   const selected = useHall((s) => s.selected)
-  const zone = useHall((s) => s.zone)
   const command = useHall((s) => s.command)
 
   const frameZone = (animate = true) => ref.current && frameBox(ref.current, camera, size, zoneBoxes[useHall.getState().zone], { animate, maxZoom: 60 })
+  const setEntranceAngle = (c: CameraControls) => {
+    c.maxPolarAngle = 1.8
+    camera.near = 0.1
+    camera.updateProjectionMatrix()
+    const target = entranceBox.getCenter(new THREE.Vector3())
+    const eye = target.clone().addScaledVector(new THREE.Vector3(0.69, 0.10, 0.72).normalize(), 16)
+    void c.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, false)
+  }
+  const frameEntrance = (c: CameraControls, animate = true) => frameBox(c, camera, size, entranceBox, { maxZoom: 55, eyeDistance: 16, animate })
 
   useEffect(() => {
     if (!ref.current) return
-    resetAngle(ref.current)
-    frameZone(false)
+    if (useHall.getState().entrance) {
+      setEntranceAngle(ref.current)
+      frameEntrance(ref.current, false)
+    } else {
+      resetAngle(ref.current)
+      frameZone(false)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    if (!ref.current) return
-    // Leaving street view: restore the overview angle limits.
-    if (ref.current.maxPolarAngle > 1.2) {
-      ref.current.maxPolarAngle = 1.2
-      resetAngle(ref.current)
-    }
-    if (!selected) frameZone()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zone])
-
   const selKey = selected ? `${selected.kind}:${selected.id}` : ''
+  const frameSelection = (c: CameraControls, selection: NonNullable<typeof selected>) => {
+    const node = nodes.get(`${selection.kind}:${selection.id}`)
+    if (node) frameBox(c, camera, size, new THREE.Box3().setFromObject(node).expandByScalar(0.6), { tight: true, maxZoom: 90, eyeDistance: useHall.getState().entrance ? 16 : 60 })
+  }
   useEffect(() => {
     const c = ref.current
     if (!c || !selected) return
-    if (selected.kind === 'counter' || selected.kind === 'lane' || selected.kind === 'gate' || selected.kind === 'carousel') {
-      const n = nodes.get(`${selected.kind}:${selected.id}`)
-      if (n) frameBox(c, camera, size, new THREE.Box3().setFromObject(n).expandByScalar(0.6), { tight: true, maxZoom: 90 })
-    } else if (selected.kind === 'pax') {
+    if (selected.kind === 'pax') {
       if (camera.zoom < 70) void c.zoomTo(70, true)
     } else if (selected.kind === 'aircraft') {
       void c.zoomTo(14, true)
-    }
+    } else frameSelection(c, selected)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selKey])
 
@@ -1906,24 +1920,21 @@ function Director() {
     const c = ref.current
     if (!c || !command) return
     if (command.kind === 'reframe') {
-      // Panels moved: refit the current zone, keeping angle and selection.
-      if (!useHall.getState().selected && c.maxPolarAngle <= 1.2) frameZone()
+      const { selected: selection, entrance } = useHall.getState()
+      if (selection) frameSelection(c, selection)
+      else if (entrance) frameEntrance(c)
+      else frameZone()
       return
     }
     if (command.kind === 'street') {
-      // Pedestrian view along the curb, looking slightly up at the canopy soffit.
-      useHall.getState().select(null)
-      c.maxPolarAngle = 1.8
-      const target = new THREE.Vector3(-2, 2.6, 12.5)
-      const polar = 1.74
-      const az = 0.42
-      const eye = target.clone().add(new THREE.Vector3(Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)).multiplyScalar(60))
-      void c.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, true)
-      void c.zoomTo(26, true)
+      setEntranceAngle(c)
+      frameEntrance(c, false)
       return
     }
-    c.maxPolarAngle = 1.2
     if (command.kind === 'home') {
+      c.maxPolarAngle = 1.2
+      camera.near = -400
+      camera.updateProjectionMatrix()
       useHall.getState().select(null)
       resetAngle(c)
       frameZone()
@@ -1978,11 +1989,16 @@ function NightToCss() {
 
 /* ------------------------------------------------------------------ */
 
+function HallLighting() {
+  const compact = useThree((s) => s.size.width <= 1024)
+  return <DayLight key={String(compact)} hour={simHour} centre={[22, 0, -12]} extent={86} mapSize={compact ? 2048 : 4096} />
+}
+
 export function Hall() {
   const select = useHall((s) => s.select)
   return (
-    <Canvas {...canvasProps} camera={{ position: HOME_DIR.clone().multiplyScalar(80).toArray(), zoom: 20, near: -400, far: 800 }} onPointerMissed={() => select(null)}>
-      <DayLight hour={simHour} centre={[30, 0, -12]} extent={86} />
+    <Canvas {...canvasProps} dpr={[1, 1.5]} camera={{ position: HOME_DIR.clone().multiplyScalar(80).toArray(), zoom: 20, near: -400, far: 800 }} onPointerMissed={() => select(null)}>
+      <HallLighting />
       <NightToCss />
       <Apron />
       <Forecourt />

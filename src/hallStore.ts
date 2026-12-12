@@ -79,6 +79,7 @@ interface HallStore {
   speed: number
   params: Pick<HallParams, TunableKey | 'seed' | 'officers' | 'dailyProfile' | 'design' | 'day'>
   zone: Zone
+  entrance: boolean
   layers: Layers
   selected: HallSelection
   hovered: HallSelection
@@ -174,6 +175,7 @@ export const useHall = create<HallStore>((set, get) => {
     speed: 5,
     params: pick(defaultParams),
     zone: 'terminal',
+    entrance: false,
     layers: { ...WALL_PRESETS[1].layers },
     selected: null,
     hovered: null,
@@ -185,7 +187,13 @@ export const useHall = create<HallStore>((set, get) => {
     },
     setRunning: (running) => set({ running }),
     setSpeed: (speed) => set({ speed, running: true }),
-    setZone: (zone) => set({ zone, selected: null }),
+    setZone: (zone) => set((s) => ({
+      zone,
+      selected: null,
+      entrance: false,
+      layers: s.entrance ? WALL_PRESETS[1].layers : s.layers,
+      command: { kind: 'home', nonce: Math.random() },
+    })),
     setLayers: (l) => set((s) => ({ layers: { ...s.layers, ...l } })),
     cycleWalls: () =>
       set((s) => {
@@ -232,7 +240,11 @@ export const useHall = create<HallStore>((set, get) => {
       const next = new HallSim(runParams)
       set({ sim: next, runParams, actions: [], jump: null, version: -1, stats: next.stats(), selected: null, params: { ...params, seed: nextSeed } })
     },
-    view: (kind) => set({ command: { kind, nonce: Math.random() } }),
+    view: (kind) => set((s) => ({
+      command: { kind, nonce: Math.random() },
+      ...(kind === 'street' ? { entrance: true, zone: 'landside' as const, selected: null, layers: WALL_PRESETS[0].layers } : {}),
+      ...(kind === 'home' && s.entrance ? { entrance: false, layers: WALL_PRESETS[1].layers } : {}),
+    })),
     setDesign: (design) => {
       jumpToken++
       const { params } = get()
@@ -268,7 +280,7 @@ export const useHall = create<HallStore>((set, get) => {
     setOverlay: (k, on) => set((s) => ({ overlays: { ...s.overlays, [k]: on } })),
     sound: false,
     setSound: (sound) => set({ sound }),
-    ui: { helpers: true, sheet: 'peek', timeline: !isPhone() },
+    ui: { helpers: true, sheet: 'peek', timeline: false },
     setUi: (u) => set((s) => ({ ui: { ...s.ui, ...u } })),
 
     jumpTo: (target) => {
