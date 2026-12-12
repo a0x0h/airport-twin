@@ -34,7 +34,7 @@ function Bay({ x, z, w, d }: { x: number; z: number; w: number; d: number }) {
 function Ground() {
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={surface(palette.ground)} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} material={surface('#e8edf8')} receiveShadow>
         <planeGeometry args={[200, 200]} />
       </mesh>
       {/* apron */}

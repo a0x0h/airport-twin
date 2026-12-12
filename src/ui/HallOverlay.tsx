@@ -327,6 +327,8 @@ function TerminalTab() {
   const setDesign = useHall((s) => s.setDesign)
   const [seed, setSeed] = useState(String(params.seed))
   const design = designs[params.design]
+  const aircraft = aircraftAt(DAY_START + stats.t)[0]
+  const select = useHall(s => s.select)
   return (
     <>
       <div className="segmented design-switch" role="radiogroup" aria-label="Design">
@@ -339,8 +341,18 @@ function TerminalTab() {
       </div>
       <div className="insp__head">
         <h2 className="insp__title">Mashhad International</h2>
-        <p className="insp__desc">MHD · Shahid Hashemi Nejad. Departing passengers are dropped at the curb, check in, clear security, dwell airside and board. Every aircraft first brings a load in: arrivals collect bags, meet greeters and leave by car or taxi. Demand follows the time of day and the day of the week.</p>
+        <p className="insp__desc">Shahid Hashemi Nejad · MHD<br />{params.day ? `Recorded flights · ${params.day}` : 'Simulated flights'} · {Math.round(stats.demandNow)} passengers/h</p>
       </div>
+      {aircraft && (
+        <button className="flight-focus" onClick={() => select({ kind: 'aircraft', id: aircraft.stand })}>
+          <Icon d={icons.aircraft} size={25} />
+          <span>
+            <b>{aircraft.flight.code} · {aircraft.flight.dest}</b>
+            <small>{aircraft.phase} · {aircraft.flight.gate} · {hhmm(aircraft.flight.dep)}</small>
+          </span>
+          <strong>Follow →</strong>
+        </button>
+      )}
       <div className="kpis">
         <Kpi label="In terminal" value={stats.inHall} sub={`${stats.inShops} shopping`} />
         <Kpi label="Door to airside" value={mmss(stats.processAvg)} sub="check-in + security" />
@@ -761,7 +773,7 @@ function AirsideTab() {
         <h2 className="insp__title">Airside</h2>
         <p className="insp__desc">Three contact stands. Each departure's aircraft taxis in about an hour before, docks a jet bridge, is serviced, pushes back on time and taxis out.</p>
       </div>
-      <Section title="On the apron">
+      <Section title="Active aircraft">
         {onStand.length === 0 && <p className="empty">No aircraft right now.</p>}
         <div className="counters">
           {onStand.map((a) => (
@@ -1222,6 +1234,7 @@ function CarouselDetail({ index }: { index: number }) {
 }
 
 function AircraftDetail({ stand }: { stand: number }) {
+  const zone = useHall((s) => s.zone)
   const t = useHall((s) => s.stats.t)
   const a = aircraftAt(DAY_START + t).find((k) => k.stand === stand)
   if (!a) {
@@ -1236,11 +1249,11 @@ function AircraftDetail({ stand }: { stand: number }) {
     )
   }
   const daySec = daySecNow(t)
-  const until = a.flight.dep - daySec
-  const st = flightStatus(a.flight, daySec)
+  const until = (a.flight.dep - daySec + 129600) % 86400 - 43200
+  const st = flightStatus(a.flight, a.flight.dep - until)
   return (
     <>
-      <Back label="Airside" />
+      <Back label={zone === 'airside' ? 'Airside' : 'Back to view'} />
       <div className="insp__head">
         <div className="insp__meta">
           <span className={`pill pill--${a.phase === 'Pushback' || a.phase.startsWith('Tax') || a.phase.startsWith('Tak') || a.phase === 'Landing' ? 'warn' : 'ok'}`}>{a.phase}</span>

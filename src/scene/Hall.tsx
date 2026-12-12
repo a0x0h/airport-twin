@@ -6,6 +6,8 @@ import { upcoming, flightStatus, hhmm } from '../data/flights'
 import { palette } from '../design/tokens'
 import { useHall, type Zone } from '../hallStore'
 import { glass, surface } from '../kit/materials'
+import { Grounds } from '../kit/objects/Grounds'
+import { ApronSurface } from '../kit/objects/ApronSurface'
 import { Aircraft, JetBridge } from '../kit/objects/aircraft'
 import { BaggageCart, BaggageTug, ControlTower } from '../kit/objects/airside'
 import { EGate, GatePodium, ServiceDesk, ShopFront } from '../kit/objects/gate'
@@ -127,13 +129,13 @@ function GlassWall({ from, to, z, gaps = [], height = FACADE_H, glow = 0.55, fro
   const pane = useNightGlow('#ffd9a0', undefined, glow)
   useEffect(() => {
     pane.transparent = true
-    pane.opacity = frontage ? 0.72 : 0.32
+    pane.opacity = frontage ? 0.58 : 0.43
     pane.roughness = 0.08
     pane.depthWrite = false
-    pane.color.set(frontage ? '#50615d' : palette.glass)
+    pane.color.set(frontage ? '#436574' : '#71b4ca')
     pane.metalness = frontage ? 0.32 : 0
   }, [pane, frontage])
-  const frame = frontage ? '#9d8860' : palette.panel
+  const frame = frontage ? '#a58b60' : '#607888'
   // Split the run into solid spans around the gaps.
   const spans = useMemo(() => {
     const out: [number, number][] = []
@@ -359,7 +361,7 @@ function Forecourt() {
       <Block size={[PLAZA.maxX - PLAZA.minX, 0.2, PLAZA.maxZ - PLAZA.minZ]} radius={0.04} position={[(PLAZA.minX + PLAZA.maxX) / 2, -0.1, (PLAZA.minZ + PLAZA.maxZ) / 2]} color={palette.stone} />
       <TerminalFloor bounds={PLAZA} kind="forecourt" />
       <Block size={[PLAZA.maxX - PLAZA.minX, 0.22, 0.3]} radius={0.04} position={[(PLAZA.minX + PLAZA.maxX) / 2, -0.09, CURB_Z - 0.15]} color={palette.panel} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, (ROAD.minZ + ROAD.maxZ) / 2]} material={surface('#c3cbe0')} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, (ROAD.minZ + ROAD.maxZ) / 2]} material={surface('#657283')} receiveShadow>
         <planeGeometry args={[ROAD.maxX - ROAD.minX, ROAD.maxZ - ROAD.minZ]} />
       </mesh>
       <group position={[0, -0.19, 0]}>
@@ -394,10 +396,11 @@ function Forecourt() {
       {layers.columns &&
         CANOPY_COLUMNS.map(([x, z]) => (
           <group key={`${x}:${z}`} position={[x, 0, z]}>
-            <TreeColumn ribs={layers.roof} />
+            <TreeColumn ribs={layers.roof} edge={z < (CANOPY.z0 + CANOPY.z1) / 2 ? -1 : 1} />
           </group>
         ))}
       {layers.roof && <CanopyRoof x0={CANOPY.x0} x1={CANOPY.x1} z0={CANOPY.z0} z1={CANOPY.z1} columns={CANOPY_COLUMNS} />}
+      <LightPools spots={BAYS.concat(PICKUP_BAYS).map((x): [number, number] => [x, DROP_Z])} radius={6.2} color="#ffdda5" strength={0.3} y={-0.16} />
       <LightPools spots={CANOPY_COLUMNS} radius={3.2} color="#ffd9a8" strength={0.3} y={0.02} />
 
       {palms.map(([x, z]) => (
@@ -499,6 +502,7 @@ function Traffic() {
 
 function Building() {
   const walls = useHall((st) => st.layers.walls)
+  const roof = useHall((st) => st.layers.roof)
   const design = useHall((st) => st.params.design)
   const doorHalf = 1.0
   const exitHalf = 1.1
@@ -590,7 +594,7 @@ function Building() {
           ))}
         </>
       )}
-      {walls === 'full' && <DeparturesSign x={DOOR[0] - 2} z={maxZ + 0.22} />}
+      {(roof || walls === 'full') && <DeparturesSign x={DOOR[0]} z={roof ? CANOPY.z1 + 0.8 : maxZ + 0.22} roof={roof} />}
       <Portal at={EXIT} yaw={Math.PI / 2} width={2 * exitHalf + 0.4} label="Security" fa="بازرسی" />
       {walls !== 'off' && <Portal at={[SEC_EXIT[0], SEC_EXIT[1] + 0.2]} yaw={0} width={2.8} label="Gates A1–A3" fa="گیت‌ها" />}
 
@@ -618,7 +622,7 @@ function Building() {
         </group>
       ))}
 
-      <LightPools spots={indoorPools} radius={3.2} color="#ffd9a8" strength={0.22} />
+      <LightPools spots={indoorPools} radius={4.6} color="#ffdfb4" strength={0.42} />
     </group>
   )
 }
@@ -828,7 +832,7 @@ function CarPark() {
   const rows = useMemo(() => [...new Set(stalls.map((s) => s.z))], [])
   return (
     <group>
-      <Block size={[w, 0.2, d]} radius={0.04} position={[(PARK.minX + PARK.maxX) / 2, -0.1, (PARK.minZ + PARK.maxZ) / 2]} color="#d6dcea" />
+      <Block size={[w, 0.2, d]} radius={0.04} position={[(PARK.minX + PARK.maxX) / 2, -0.1, (PARK.minZ + PARK.maxZ) / 2]} color="#94a1ac" />
       {/* bays: separators and back lines */}
       {stalls.map((s) => (
         <Line key={s.index} from={[s.x + STALL_SIZE.w / 2, s.z - STALL_SIZE.d / 2]} to={[s.x + STALL_SIZE.w / 2, s.z + STALL_SIZE.d / 2]} width={0.08} />
@@ -848,8 +852,8 @@ function CarPark() {
           position={[x, 0.006, z]}
           rotation={[-Math.PI / 2, 0, 0]}
           draw={(ctx, cw, ch) => {
-            // Painted on the deck colour: the print material is opaque.
-            ctx.fillStyle = '#d6dcea'
+            // Keep the arrow legible against the deck.
+            ctx.fillStyle = '#94a1ac'
             ctx.fillRect(0, 0, cw, ch)
             ctx.fillStyle = '#ffffff'
             ctx.beginPath()
@@ -904,7 +908,7 @@ function CarPark() {
   )
 }
 
-function ParkCarView({ c }: { c: ParkCar }) {
+const ParkCarView = memo(function ParkCarView({ c }: { c: ParkCar }) {
   const ref = useRef<THREE.Group>(null)
   useFrame(() => {
     const g = ref.current
@@ -917,7 +921,7 @@ function ParkCarView({ c }: { c: ParkCar }) {
       <Car color={c.color} />
     </group>
   )
-}
+})
 
 function ParkCars() {
   useHall((st) => st.version)
@@ -966,9 +970,7 @@ function Apron() {
         <planeGeometry args={[14000, 5000]} />
       </mesh>
       <Airfield />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(APRON.minX + APRON.maxX) / 2, -0.19, (APRON.minZ + APRON.maxZ) / 2]} material={surface(palette.asphalt)} receiveShadow>
-        <planeGeometry args={[APRON.maxX - APRON.minX, APRON.maxZ - APRON.minZ]} />
-      </mesh>
+      <ApronSurface />
       <group position={[0, -0.18, 0]}>
         <Line from={[APRON.minX, TAXIWAY_Z]} to={[APRON.maxX, TAXIWAY_Z]} width={0.3} color={palette.yellow} />
         {Array.from({ length: 37 }, (_, i) => (
@@ -1003,13 +1005,17 @@ function Apron() {
       {masts.map(([x, z], i) => (
         <group key={i} position={[x, 0, z]}>
           <Rod radius={0.25} length={16} position={[0, 8, 0]} color={palette.steel} />
-          <Block size={[2.4, 0.5, 0.8]} position={[0, 16.2, 0]} color={palette.panel} />
+          <Block size={[3.4, 0.3, 0.85]} position={[0, 16.2, 0]} color={palette.graphite} />
+          <Block size={[0.8, 1.6, 0.8]} position={[0, 0.62, 0]} color={palette.yellow} />
+          {[-1.2, -0.4, 0.4, 1.2].map(dx => (
+            <Block key={dx} size={[0.67, 0.52, 0.34]} position={[dx, 16.3, 0.42]} rotation={[-0.55, 0, 0]} material={head} />
+          ))}
           <mesh position={[0, 15.9, 0]} rotation={[Math.PI / 2, 0, 0]} material={head}>
             <planeGeometry args={[2.2, 0.6]} />
           </mesh>
         </group>
       ))}
-      <LightPools spots={masts} radius={14} color="#fff1d6" strength={0.28} y={-0.16} />
+      <LightPools spots={masts} radius={19} color="#fff1d6" strength={0.28} y={-0.16} />
     </group>
   )
 }
@@ -1020,7 +1026,7 @@ function Apron() {
 
 const flatGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 const lightGeo = new THREE.SphereGeometry(0.4, 8, 6)
-const RUNWAY_COLOR = '#b7c1dc'
+const RUNWAY_COLOR = '#616d7c'
 
 /** Many flat painted rectangles in one draw call: [x, z, length along X, width along Z]. */
 function Marks({ items, y, color = palette.marking }: { items: [number, number, number, number][]; y: number; color?: string }) {
@@ -1159,6 +1165,10 @@ function poseFor(stand: number) {
   return fleet.poses.find((p) => p.stand === stand)
 }
 
+// A small, fixed material palette for the simulated carriers.
+const liveries: Record<string, string> = { W5: '#13735c', EP: '#236e9e', IR: '#274c80', HH: '#a4324d', Y9: '#c84334', IV: '#176a81', QB: '#942944' }
+const liveryFor = (code: string) => liveries[code] ?? palette.blue
+
 function AircraftSlot({ stand }: { stand: number }) {
   const root = useRef<THREE.Group>(null)
   const service = useRef<THREE.Group>(null)
@@ -1179,7 +1189,11 @@ function AircraftSlot({ stand }: { stand: number }) {
     if (!g) return
     g.visible = !!p
     if (shadow.current) shadow.current.visible = false
-    if (!p) return
+    if (!p) {
+      if (selected) select(null)
+      if (hovered) hover(null)
+      return
+    }
     g.position.set(p.x, -0.18 + p.y, p.z)
     g.rotation.order = 'YXZ'
     g.rotation.y = p.yaw
@@ -1211,10 +1225,11 @@ function AircraftSlot({ stand }: { stand: number }) {
       visible={false}
       onClick={(e) => {
         e.stopPropagation()
-        select({ kind: 'aircraft', id: stand })
+        if (root.current?.visible) select({ kind: 'aircraft', id: stand })
       }}
       onPointerOver={(e) => {
         e.stopPropagation()
+        if (!root.current?.visible) return
         hover({ kind: 'aircraft', id: stand })
         document.body.style.cursor = 'pointer'
       }}
@@ -1223,7 +1238,7 @@ function AircraftSlot({ stand }: { stand: number }) {
         document.body.style.cursor = ''
       }}
     >
-      <Aircraft beacon={engines} tail={tail} registration={`EP-MH${'ABC'[stand]}`} />
+      <Aircraft livery={liveryFor(tail)} beacon={engines} tail={tail} registration={`EP-MH${'ABC'[stand]}`} />
       {/* baggage train beside the forward hold, aircraft right side */}
       <group ref={service} visible={false}>
         <group position={[-5.2, 0, 6]} rotation={[0, Math.PI, 0]}>
@@ -1636,7 +1651,8 @@ const Agent = memo(function Agent({ p, hasBag, phase }: { p: Pax; hasBag: boolea
   const ref = useRef<THREE.Group>(null)
   const marker = useRef<THREE.Mesh>(null)
   const full = useRef<THREE.Group>(null)
-  const lite = useRef<THREE.Group>(null)
+  const [detail, setDetail] = useState(false)
+  const projected = useMemo(() => new THREE.Vector3(), [])
   const motion = useMemo<Motion>(() => ({ stride: Math.random() * 6, amount: 0 }), [])
   const selected = useHall((s) => s.selected?.kind === 'pax' && s.selected.id === p.id)
   const hovered = useHall((s) => s.hovered?.kind === 'pax' && s.hovered.id === p.id)
@@ -1660,9 +1676,17 @@ const Agent = memo(function Agent({ p, hasBag, phase }: { p: Pax; hasBag: boolea
     aside.x += (want.x - aside.x) * ease
     aside.z += (want.z - aside.z) * ease
     g.position.set(p.x + aside.x, p.y + (p.z > CURB_Z + 0.1 && p.z < PARK.minZ ? -0.2 : 0), p.z + aside.z)
-    const detailed = camera.zoom >= LOD_ZOOM || selected || hovered
-    if (full.current) full.current.visible = detailed
-    if (lite.current) lite.current.visible = !detailed
+    // Mount articulated people only near the viewport. A small margin avoids
+    // swapping models at the screen edge while the user is panning.
+    let detailed = selected || hovered
+    if (!detailed && camera.zoom >= LOD_ZOOM - (detail ? 3 : 0)) {
+      projected.copy(g.position)
+      projected.y += 0.9
+      projected.project(camera)
+      const margin = detail ? 1.6 : 1.25
+      detailed = Math.abs(projected.x) < margin && Math.abs(projected.y) < margin
+    }
+    if (detail !== detailed) setDetail(detailed)
     // Shortest-arc yaw smoothing so turns read as turns, not snaps.
     let dy = p.yaw - g.rotation.y
     dy = Math.atan2(Math.sin(dy), Math.cos(dy))
@@ -1702,13 +1726,14 @@ const Agent = memo(function Agent({ p, hasBag, phase }: { p: Pax; hasBag: boolea
         document.body.style.cursor = ''
       }}
     >
-      <group ref={full}>
-        <Person look={p.look} motion={motion} showBag={hasBag} phase={p.id * 0.7} pose={phase === 'seated' || phase === 'cafeSeated' ? 'sit' : 'stand'} />
-      </group>
-      <mesh ref={marker} geometry={moodGeo} material={moodMats.good} position={[0, 1.97, 0]} visible={false} />
-      <group ref={lite} visible={false}>
+      {detail ? (
+        <group ref={full}>
+          <Person look={p.look} motion={motion} showBag={hasBag} phase={p.id * 0.7} pose={phase === 'seated' || phase === 'cafeSeated' ? 'sit' : 'stand'} />
+        </group>
+      ) : (
         <PersonLite look={p.look} pose={phase === 'seated' || phase === 'cafeSeated' ? 'sit' : 'stand'} />
-      </group>
+      )}
+      <mesh ref={marker} geometry={moodGeo} material={moodMats.good} position={[0, 1.97, 0]} visible={false} />
       {(selected || hovered) && (
         <mesh geometry={ringGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} material={surface(selected ? palette.blue : '#a9bcf6', 'satin')} />
       )}
@@ -1857,7 +1882,7 @@ function SimDriver() {
 /* ------------------------------------------------------------------ */
 
 const box = (x0: number, z0: number, x1: number, z1: number, h = 2.4) => new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, h, z1))
-const entranceBox = box(DOOR[0] - 13, HALL.maxZ, DOOR[0] + 4, CANOPY.z1, CANOPY_Y + 0.6)
+const entranceBox = box(DOOR[0] - 8, HALL.maxZ, DOOR[0] + 8, CANOPY.z1, CANOPY_Y + 0.6)
 
 export const zoneBoxes: Record<Zone, THREE.Box3> = {
   terminal: box(SEC.minX, CONC.minZ - 6, CONC.maxX, ROAD.minZ + 4),
@@ -1878,15 +1903,22 @@ function Director() {
   const command = useHall((s) => s.command)
 
   const frameZone = (animate = true) => ref.current && frameBox(ref.current, camera, size, zoneBoxes[useHall.getState().zone], { animate, maxZoom: 60 })
+  const setOverviewAngle = (c: CameraControls) => {
+    const zone = useHall.getState().zone
+    if (size.width < size.height * 0.8 && (zone === 'terminal' || zone === 'gates' || zone === 'airside')) {
+      // Fit the long axis of the concourse along the taller phone viewport.
+      void c.setLookAt(27, 31, 6, 0, 0, 0, false)
+    } else resetAngle(c)
+  }
   const setEntranceAngle = (c: CameraControls) => {
     c.maxPolarAngle = 1.8
     camera.near = 0.1
     camera.updateProjectionMatrix()
     const target = entranceBox.getCenter(new THREE.Vector3())
-    const eye = target.clone().addScaledVector(new THREE.Vector3(0.69, 0.10, 0.72).normalize(), 16)
+    const eye = target.clone().addScaledVector(new THREE.Vector3(0.26, 0.075, 1).normalize(), 15)
     void c.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, false)
   }
-  const frameEntrance = (c: CameraControls, animate = true) => frameBox(c, camera, size, entranceBox, { maxZoom: 55, eyeDistance: 16, animate })
+  const frameEntrance = (c: CameraControls, animate = true) => frameBox(c, camera, size, entranceBox, { maxZoom: 58, eyeDistance: 15, animate })
 
   useEffect(() => {
     if (!ref.current) return
@@ -1894,7 +1926,7 @@ function Director() {
       setEntranceAngle(ref.current)
       frameEntrance(ref.current, false)
     } else {
-      resetAngle(ref.current)
+      setOverviewAngle(ref.current)
       frameZone(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1903,15 +1935,16 @@ function Director() {
   const selKey = selected ? `${selected.kind}:${selected.id}` : ''
   const frameSelection = (c: CameraControls, selection: NonNullable<typeof selected>) => {
     const node = nodes.get(`${selection.kind}:${selection.id}`)
-    if (node) frameBox(c, camera, size, new THREE.Box3().setFromObject(node).expandByScalar(0.6), { tight: true, maxZoom: 90, eyeDistance: useHall.getState().entrance ? 16 : 60 })
+    if (selection.kind === 'aircraft') {
+      const ins = overlayInsets(size.width, size.height)
+      void c.zoomTo(Math.max(3, Math.min(20, (size.width - ins.l - ins.r) / 46, (size.height - ins.t - ins.b) / 38)), true)
+    } else if (node) frameBox(c, camera, size, new THREE.Box3().setFromObject(node).expandByScalar(0.6), { tight: true, maxZoom: 90, eyeDistance: useHall.getState().entrance ? 16 : 60 })
   }
   useEffect(() => {
     const c = ref.current
     if (!c || !selected) return
     if (selected.kind === 'pax') {
       if (camera.zoom < 70) void c.zoomTo(70, true)
-    } else if (selected.kind === 'aircraft') {
-      void c.zoomTo(14, true)
     } else frameSelection(c, selected)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selKey])
@@ -1936,7 +1969,7 @@ function Director() {
       camera.near = -400
       camera.updateProjectionMatrix()
       useHall.getState().select(null)
-      resetAngle(c)
+      setOverviewAngle(c)
       frameZone()
     } else void c.zoomTo(camera.zoom * (command.kind === 'zoom-in' ? 1.35 : 1 / 1.35), true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1945,6 +1978,7 @@ function Director() {
   // Follow a selected passenger or aircraft, keeping them clear of the inspector card.
   const right = useMemo(() => new THREE.Vector3(), [])
   const up = useMemo(() => new THREE.Vector3(), [])
+  const follow = useMemo(() => new THREE.Vector3(), [])
   useFrame(() => {
     const c = ref.current
     const sel = useHall.getState().selected
@@ -1959,13 +1993,13 @@ function Director() {
     } else {
       const a = poseFor(sel.id)
       if (!a) return
-      ;[x, z, y] = [a.x, a.z, 4]
+      ;[x, z, y] = [a.x, a.z, a.y + 4]
     }
     const ins = overlayInsets(size.width, size.height)
     right.setFromMatrixColumn(camera.matrixWorld, 0)
     up.setFromMatrixColumn(camera.matrixWorld, 1)
     const zoom = camera.zoom
-    const t = new THREE.Vector3(x, y, z)
+    const t = follow.set(x, y, z)
       .addScaledVector(right, -(ins.l - ins.r) / 2 / zoom)
       .addScaledVector(up, (ins.t - ins.b) / 2 / zoom)
     void c.moveTo(t.x, t.y, t.z, true)
@@ -1989,6 +2023,15 @@ function NightToCss() {
 
 /* ------------------------------------------------------------------ */
 
+function EntranceHaze() {
+  const entrance = useHall(s => s.entrance)
+  const fog = useRef<THREE.Fog>(null)
+  useFrame(({ scene }) => {
+    if (fog.current && scene.background instanceof THREE.Color) fog.current.color.copy(scene.background)
+  })
+  return entrance ? <fog ref={fog} attach="fog" args={['#dde4f5', 21, 54]} /> : null
+}
+
 function HallLighting() {
   const compact = useThree((s) => s.size.width <= 1024)
   return <DayLight key={String(compact)} hour={simHour} centre={[22, 0, -12]} extent={86} mapSize={compact ? 2048 : 4096} />
@@ -1998,9 +2041,11 @@ export function Hall() {
   const select = useHall((s) => s.select)
   return (
     <Canvas {...canvasProps} dpr={[1, 1.5]} camera={{ position: HOME_DIR.clone().multiplyScalar(80).toArray(), zoom: 20, near: -400, far: 800 }} onPointerMissed={() => select(null)}>
+      <EntranceHaze />
       <HallLighting />
       <NightToCss />
       <Apron />
+      <Grounds />
       <Forecourt />
       <Traffic />
       <Building />

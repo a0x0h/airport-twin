@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react'
+import { Fuselage } from './Fuselage'
+import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { palette } from '../../design/tokens'
@@ -15,9 +16,6 @@ import { Block, Lamp, Print, Rod } from '../primitives'
 
 const FUSE_R = 2.0
 const FUSE_Y = 3.3
-const BODY_LEN = 27
-const NOSE_LEN = 4.2
-const TAIL_LEN = 6.4
 
 /** Extruded planform in the XZ plane (points are [span, chord]), thickness along Y. */
 function planform(pts: [number, number][], thickness: number) {
@@ -30,12 +28,24 @@ function planform(pts: [number, number][], thickness: number) {
 }
 
 const geo = {
-  body: new THREE.CylinderGeometry(FUSE_R, FUSE_R, BODY_LEN, 32, 1, true).rotateX(Math.PI / 2),
-  // Nose: half-ellipsoid; tail: tapered cone swept upward.
-  nose: new THREE.SphereGeometry(FUSE_R, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, NOSE_LEN / FUSE_R),
-  tail: new THREE.CylinderGeometry(FUSE_R, 0.35, TAIL_LEN, 32, 1, true).rotateX(-Math.PI / 2),
-  engine: new THREE.CylinderGeometry(0.95, 0.85, 3.6, 28).rotateX(Math.PI / 2),
-  intake: new THREE.CircleGeometry(0.8, 28),
+  engine: new THREE.LatheGeometry(
+    [[0.59, -1.7], [0.85, -1.1], [1.01, 0.9], [0.99, 1.53], [0.94, 1.68], [0.86, 1.68], [0.81, 1.55], [0.8, 1.2]]
+      .map(([r, z]) => new THREE.Vector2(r, z)), 36,
+  ).rotateX(Math.PI / 2),
+  lip: new THREE.TorusGeometry(0.9, 0.076, 8, 40),
+  intake: new THREE.CircleGeometry(0.83, 36),
+  fan: (() => {
+    const blades = []
+    for (let i = 0; i < 20; i++) {
+      const a = i * Math.PI / 10
+      const point = (r: number, t: number) => [r * Math.cos(a + t), r * Math.sin(a + t), 0]
+      blades.push(...point(0.16, 0), ...point(0.81, 0.21), ...point(0.8, 0.38))
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3))
+    g.computeVertexNormals()
+    return g
+  })(),
   // Right wing (toward -X), root at the fuselage side. Points: [span, chord].
   wing: planform(
     [
@@ -65,13 +75,22 @@ const geo = {
   })(),
 }
 
-function Engine({ x }: { x: number }) {
+function Engine({ x, running, color }: { x: number; running: boolean; color: string }) {
+  const fan = useRef<THREE.Mesh>(null)
+  useFrame((_, dt) => {
+    if (fan.current && running) fan.current.rotation.z += dt * 4
+  })
   return (
-    <group position={[x, FUSE_Y - 1.75, 3.2]}>
-      <mesh geometry={geo.engine} material={surface(palette.shell, 'satin')} castShadow receiveShadow />
-      <mesh geometry={geo.intake} position={[0, 0, 1.81]} material={surface(palette.graphite, 'matte')} />
-      <mesh geometry={geo.intake} position={[0, 0, -1.81]} rotation={[0, Math.PI, 0]} material={surface('#4a5266', 'metal')} scale={0.7} />
-      <Block size={[0.3, 1.0, 1.8]} position={[0, 0.95, -0.2]} color={palette.panel} />
+    <group position={[x, 1.4, 2.45]}>
+      <mesh geometry={geo.engine} material={surface(color, 'satin')} castShadow receiveShadow />
+      <mesh geometry={geo.lip} position={[0, 0, 1.66]} material={surface('#d6dbe0', 'metal')} />
+      <mesh geometry={geo.intake} position={[0, 0, 1.24]} material={surface('#111c28')} />
+      <mesh ref={fan} geometry={geo.fan} position={[0, 0, 1.25]} material={surface('#697885', 'metal')} />
+      <mesh position={[0, 0, 1.32]} material={surface(palette.steel, 'metal')}>
+        <sphereGeometry args={[0.19, 16, 12]} />
+      </mesh>
+      <Rod radius={0.59} length={0.7} position={[0, 0, -1.78]} rotation={[Math.PI / 2, 0, 0]} color={palette.graphite} />
+      <Block size={[0.34, 0.78, 2.8]} position={[0, 0.77, -1.42]} color={palette.panel} />
     </group>
   )
 }
@@ -92,47 +111,11 @@ function Gear({ x, z, h }: { x: number; z: number; h: number }) {
 export function Aircraft({ livery = palette.blue, registration = 'EP-MHD', tail = 'MHD', beacon = false }: { livery?: string; registration?: string; /** Airline code painted on the fin. */ tail?: string; beacon?: boolean }) {
   const shell = surface(palette.shell, 'satin')
   const blue = surface(livery, 'satin')
-  const windows = useMemo(() => Array.from({ length: 26 }, (_, i) => 9.6 - i * 0.78), [])
 
   return (
     <group>
-      {/* fuselage */}
       <group position={[0, FUSE_Y, 0]}>
-        <mesh geometry={geo.body} material={shell} castShadow receiveShadow />
-        <mesh geometry={geo.nose} position={[0, 0, BODY_LEN / 2]} material={shell} castShadow />
-        <mesh geometry={geo.tail} position={[0, 0.9, -BODY_LEN / 2 - TAIL_LEN / 2]} rotation={[0.14, 0, 0]} material={shell} castShadow />
-        {/* belly cheatline */}
-        <mesh position={[0, -0.02, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.006, 1.006, 1]} material={blue}>
-          <cylinderGeometry args={[FUSE_R, FUSE_R, BODY_LEN, 32, 1, true, -Math.PI * 0.38, Math.PI * 0.76]} />
-        </mesh>
-        {/* cockpit glazing */}
-        {[-1, 1].map((s) => (
-          <Block key={s} size={[0.05, 0.42, 1.0]} radius={0.02} position={[s * 1.42, 0.95, BODY_LEN / 2 + 2.0]} rotation={[0, s * 0.42, 0]} color={palette.graphite} />
-        ))}
-        {/* cabin windows and doors, both sides */}
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            {windows.map((z) => (
-              <Block key={z} size={[0.04, 0.34, 0.24]} radius={0.015} position={[s * 1.93, 0.55, z]} color={palette.graphite} />
-            ))}
-            {[11.4, -11.2].map((z) => (
-              <Block key={z} size={[0.04, 1.75, 0.8]} radius={0.02} position={[s * (FUSE_R - 0.005), 0.15, z]} color={palette.panel} />
-            ))}
-          </group>
-        ))}
-        <Print
-          width={4.6}
-          height={0.7}
-          position={[1.77, 0.95, 1.5]}
-          rotation={[0, Math.PI / 2, 0]}
-          draw={(ctx, w, h) => {
-            ctx.clearRect(0, 0, w, h)
-            ctx.fillStyle = livery
-            ctx.font = `700 ${h * 0.7}px Inter, sans-serif`
-            ctx.textBaseline = 'middle'
-            ctx.fillText('SimsDims Air', 0, h * 0.55)
-          }}
-        />
+        <Fuselage color={livery} registration={registration} tail={tail} />
       </group>
 
       {/* wings (mirrored), with flap-track fairings */}
@@ -140,45 +123,36 @@ export function Aircraft({ livery = palette.blue, registration = 'EP-MHD', tail 
       <mesh geometry={geo.wing} position={[FUSE_R - 0.3, FUSE_Y - 1.2, 0.6]} scale={[-1, 1, 1]} material={shell} castShadow receiveShadow />
       {[-1, 1].map((s) => (
         <group key={s}>
-          <Block size={[0.12, 1.4, 0.9]} radius={0.04} position={[s * 17.9, FUSE_Y - 0.5, -5.9]} rotation={[0.25, 0, 0]} color={livery} />
-          <Lamp tone={s < 0 ? 'fault' : 'ok'} radius={0.12} position={[s * 18.0, FUSE_Y - 1.0, -5.2]} />
+          <Block size={[0.12, 1.4, 0.9]} radius={0.04} position={[s * 17.52, FUSE_Y - 0.5, -5.6]} rotation={[0.25, 0, 0]} color={livery} />
+          <Lamp tone={s < 0 ? 'fault' : 'ok'} radius={0.12} position={[s * 17.52, FUSE_Y - 1.0, -5.25]} />
         </group>
       ))}
-      <Engine x={-5.6} />
-      <Engine x={5.6} />
+      <Engine x={-5.6} running={beacon} color={livery} />
+      <Engine x={5.6} running={beacon} color={livery} />
 
       {/* tail */}
       <mesh geometry={geo.tailplane} position={[-0.6, FUSE_Y + 1.0, -16.4]} material={shell} castShadow />
       <mesh geometry={geo.tailplane} position={[0.6, FUSE_Y + 1.0, -16.4]} scale={[-1, 1, 1]} material={shell} castShadow />
       <mesh geometry={geo.fin} position={[0, FUSE_Y + 1.5, -13.2]} material={blue} castShadow />
-      <Print
-        width={2.2}
-        height={2.2}
-        position={[0.22, FUSE_Y + 4.3, -17.0]}
-        rotation={[0, Math.PI / 2, 0]}
-        draw={(ctx, w, h) => {
-          ctx.clearRect(0, 0, w, h)
-          ctx.fillStyle = '#ffffff'
-          ctx.font = `800 ${h * (tail.length > 2 ? 0.36 : 0.5)}px Inter, sans-serif`
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
-          ctx.fillText(tail, w / 2, h / 2)
-        }}
-        deps={[tail]}
-      />
-      <Print
-        width={2.6}
-        height={0.4}
-        position={[1.99, FUSE_Y + 0.3, -9.5]}
-        rotation={[0, Math.PI / 2, 0]}
-        draw={(ctx, w, h) => {
-          ctx.clearRect(0, 0, w, h)
-          ctx.fillStyle = palette.inkMuted
-          ctx.font = `600 ${h * 0.7}px Inter, sans-serif`
-          ctx.textBaseline = 'middle'
-          ctx.fillText(registration, 0, h * 0.55)
-        }}
-      />
+      {[-1, 1].map(s => (
+        <Print
+          key={s}
+          width={2.2}
+          height={2.2}
+          position={[s * 0.19, FUSE_Y + 4.3, -17.0]}
+          rotation={[0, s * Math.PI / 2, 0]}
+          draw={(ctx, w, h) => {
+            ctx.fillStyle = '#ffffff'
+            ctx.font = '800 ' + h * (tail.length > 2 ? 0.36 : 0.5) + 'px Inter, sans-serif'
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillText(tail, w / 2, h / 2, w)
+            ctx.fillStyle = '#ebc474'
+            ctx.fillRect(0.18 * w, 0.82 * h, 0.64 * w, 0.05 * h)
+          }}
+          deps={[tail]}
+        />
+      ))}
 
       {/* landing gear */}
       <Gear x={0} z={13.4} h={1.0} />
@@ -235,7 +209,16 @@ export function JetBridge({ from, to, extend }: { from: [number, number]; to: [n
           <Block size={[2.2, 2.4, 1]} radius={0.06} position={[0, DOOR_Y + 0.9, 0.5]} color={palette.panel} />
         </group>
         <group ref={roof} position={[0, 0, 1.0]}>
-          <Block size={[2.42, 0.18, 1]} radius={0.04} position={[0, DOOR_Y + 1.6, 0.5]} color={palette.blue} />
+          <Block size={[2.46, 0.14, 1]} radius={0.04} position={[0, DOOR_Y + 2.23, 0.5]} color={palette.panel} />
+          {[-1, 1].map(s => (
+            <group key={s}>
+              <Block size={[0.04, 1.24, 1]} position={[s * 1.21, DOOR_Y + 1.05, 0.5]} color="#37546b" />
+              <Block size={[0.06, 0.14, 1]} position={[s * 1.21, DOOR_Y + 0.17, 0.5]} color={palette.blue} />
+              {[0.2, 0.4, 0.6, 0.8].map(z => (
+                <Block key={z} size={[0.05, 1.28, 0.012]} position={[s * 1.23, DOOR_Y + 1.05, z]} color={palette.steel} />
+              ))}
+            </group>
+          ))}
         </group>
         {/* cab and drive bogie */}
         <group ref={cab}>

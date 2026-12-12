@@ -151,7 +151,9 @@ const SLICE = 1800
 const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0))
 let jumpToken = 0
 
+// Open on the morning turnaround. Restart and the timeline still begin at 06:00.
 const first = new HallSim(defaultParams)
+first.advanceTo(144 * 60)
 
 export const useHall = create<HallStore>((set, get) => {
   /** Apply an intervention to the live run and record it for replay. */
@@ -169,7 +171,7 @@ export const useHall = create<HallStore>((set, get) => {
     sim: first,
     runParams: { ...defaultParams },
     actions: [],
-    version: 0,
+    version: first.version,
     stats: first.stats(),
     running: true,
     speed: 5,

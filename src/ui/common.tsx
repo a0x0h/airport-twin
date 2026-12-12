@@ -9,6 +9,7 @@ export const Icon = ({ d, size = 18 }: { d: ReactNode; size?: number }) => (
 )
 
 export const icons = {
+  aircraft: <path d="M9 3.2Q10 0 11 3.2L11.3 7l6.5 4v1.6l-6.5-2 .1 4.6 2 1.7v1.2L10 17l-3.4 1.1v-1.2l2-1.7.1-4.6-6.5 2V11l6.5-4Z" fill="currentColor" strokeWidth="0.8" />,
   plus: <path d="M10 4.5v11M4.5 10h11" />,
   minus: <path d="M4.5 10h11" />,
   more: <path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth={3} />,
@@ -93,7 +94,7 @@ export function Brand({ route, sub }: { route: Route; sub?: string }) {
   return (
     <header className="brand card">
       <span className="brand__mark">
-        <Icon d={icons.cube} size={18} />
+        <Icon d={route === 'hall' ? icons.aircraft : icons.cube} size={20} />
       </span>
       <div className="brand__text">
         <div className="brand__title">{route === 'hall' ? 'Mashhad Airport' : 'Airport Twin'}</div>

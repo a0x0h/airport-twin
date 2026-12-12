@@ -18,7 +18,7 @@ export const THROUGH_Z = [22.2, 25.6]
 
 /** Canopy: roof extent and the two rows of tree columns (6 m grid, clear of the main door). */
 export const CANOPY = { x0: SEC.minX - 2, x1: HALL.maxX + 6, z0: HALL.maxZ + 0.3, z1: CURB_Z - 0.4 }
-export const CANOPY_COLUMNS: XZ[] = [9.6, 15.4].flatMap((z) => Array.from({ length: 9 }, (_, i): XZ => [-32 + i * 6, z]))
+export const CANOPY_COLUMNS: XZ[] = [9.6, 15.4].flatMap((z) => Array.from({ length: 9 }, (_, i): XZ => [i === 7 ? 11.6 : -32 + i * 6, z]))
 
 /** Drop-off bays along the curb, nearest the doors first. */
 export const BAYS = [12.5, 5.0, -2.5, -10.0]

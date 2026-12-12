@@ -84,6 +84,25 @@
   color: var(--ink-muted);
 }
 
+.flight-focus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  background: #172f51;
+  color: #fff;
+}
+
+.flight-focus:hover { background: #234879; }
+.flight-focus svg { color: #ffcd70; transform: rotate(35deg); }
+.flight-focus span { display: grid; gap: 4px; }
+.flight-focus small { color: #d3def0; }
+.flight-focus strong { margin-left: auto; font-size: 12px; white-space: nowrap; }
+
 /* ---------- KPI tiles ---------- */
 
 .kpis {
@@ -1154,7 +1173,7 @@
   transition: width 0.15s linear;
 }
 
-@media (max-width: 1420px) {
+@media (max-width: 1439px) {
   .timedock {
     top: 84px;
     left: 20px;

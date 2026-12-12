@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- Explore opens during the 08:24 turnaround. The seeded run still starts at 06:00 and can be replayed from the beginning.
+- Rebuilt jet bodies, windscreens, engines and liveries. Refined the glass jet bridges, cars, canopy and check-in furnishings.
+- Added a bilingual entrance view, flight tracking from the overview, portrait camera framing, landscaped courts and painted concrete stands.
+- Instanced trees, fewer bevels on small parts and on-demand passenger detail reduce scene complexity. The Lab loads when opened.
 - Aircraft now fly the whole turnaround: final approach on a 3° glide path, flare, braked rollout, taxi in, pushback, taxi out, take-off roll, rotation and climb. Out on the airfield a soft ground shadow shows their height.
 - The synthetic schedule uses carriers that serve Mashhad (Mahan Air, Iran Aseman, Iran Air, Taban, Kish Air, Iran Airtour, Caspian, Qeshm Air) with invented flight numbers; aircraft carry the airline code on the fin and EP- registrations.
 - People keep personal space: anyone walking steps around the people near them and leans into the stride. This is drawing only, so statistics are unchanged.

@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useShiftScrollScrub } from './ui/Timeline'
 import { Diorama } from './scene/Diorama'
 import { Hall } from './scene/Hall'
 import type { Route } from './ui/common'
 import { HallOverlay } from './ui/HallOverlay'
 import { Overlay } from './ui/Overlay'
-import { Lab } from './ui/Lab'
-import './lab.css'
+const Lab = lazy(() => import('./ui/Lab').then(m => ({ default: m.Lab })))
 
 const readRoute = (): Route => (location.hash === '#/kit' ? 'kit' : location.hash === '#/lab' ? 'lab' : 'hall')
 
@@ -23,7 +22,7 @@ export function App() {
   return (
     <>
       {route === 'lab' ? (
-        <Lab />
+        <Suspense fallback={<div role="status">Loading Lab…</div>}><Lab /></Suspense>
       ) : (
         <>
           <div className="stage" ref={setStage}>

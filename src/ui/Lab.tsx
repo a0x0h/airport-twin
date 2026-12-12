@@ -1,3 +1,4 @@
+import '../lab.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useHall } from '../hallStore'
 import { designs, type DesignId } from '../sim/designs'

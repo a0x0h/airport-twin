@@ -21,6 +21,13 @@ Every passenger, bag, taxi and parked car is simulated. The same seed replays th
 
 </div>
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/entrance.png" alt="Bilingual departures sign and branching canopy columns" /></td>
+    <td width="50%"><img src="docs/assets/aircraft.jpg" alt="Following a jet at stand A2 during a simulated turnaround" /></td>
+  </tr>
+</table>
+
 ## Features
 
 | | |
@@ -81,7 +88,9 @@ Open <http://localhost:5180>. Requires **Node.js 20+** and a browser with WebGL.
 | `#/lab` | Simulation problems and design experiments |
 | `#/kit` | Catalog of the hand-built 3D objects |
 
-The entrance and check-in furnishings draw on [Kasir’s exterior photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_1.jpg) and [check-in hall photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_4.jpg). The terminal layout and passenger routes are simplified for the simulation.
+Explore opens at **08:24** during a simulated turnaround. Select **Follow** to track the active aircraft, or **Entrance** for the bilingual departures canopy. Use **Restart** to begin at 06:00. Press **H** to hide or restore the panels.
+
+The aircraft liveries, planted courtyards, reflecting pools and apron markings are illustrative. The entrance and check-in furnishings draw on [Kasir’s exterior photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_1.jpg) and [check-in hall photograph](https://commons.wikimedia.org/wiki/File:Mashhad_International_Airport_4.jpg). The terminal layout and passenger routes are simplified for the simulation.
 
 ## Replay real days at MHD
 

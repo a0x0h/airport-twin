@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
@@ -23,7 +23,8 @@ interface Grade {
   night: number
 }
 
-const NIGHT: Omit<Grade, 'h'> = { sky: '#151d3a', hemiSky: '#55639e', hemiGround: '#161c30', hemi: 0.62, sun: '#a9bcff', sunI: 0.32, env: 0.16, night: 1 }
+const DEFAULT_GLOW: THREE.MeshStandardMaterialParameters = {}
+const NIGHT: Omit<Grade, 'h'> = { sky: '#151d3a', hemiSky: '#7989c2', hemiGround: '#303953', hemi: 0.78, sun: '#c4d2ff', sunI: 0.45, env: 0.23, night: 1 }
 
 const GRADES: Grade[] = [
   { h: 0, ...NIGHT },
@@ -31,12 +32,12 @@ const GRADES: Grade[] = [
   { h: 5.6, sky: '#3d416f', hemiSky: '#8a88b8', hemiGround: '#272a46', hemi: 0.72, sun: '#ff9d7a', sunI: 0.45, env: 0.22, night: 0.75 },
   { h: 6, sky: '#a3a6bc', hemiSky: '#efddd4', hemiGround: '#83849b', hemi: 1.02, sun: '#ffc39b', sunI: 1.02, env: 0.32, night: 0.42 },
   { h: 6.6, sky: '#f0c8b8', hemiSky: '#ffd8c4', hemiGround: '#9ea6cc', hemi: 0.95, sun: '#ffb27f', sunI: 1.2, env: 0.34, night: 0.12 },
-  { h: 8, sky: '#dde4f5', hemiSky: '#ffffff', hemiGround: '#c3cdea', hemi: 1.1, sun: '#fff4e6', sunI: 1.8, env: 0.45, night: 0 },
-  { h: 12.5, sky: '#dde4f5', hemiSky: '#ffffff', hemiGround: '#c3cdea', hemi: 1.12, sun: '#ffffff', sunI: 1.95, env: 0.45, night: 0 },
+  { h: 8, sky: '#dde4f5', hemiSky: '#ffffff', hemiGround: '#c3cdea', hemi: 1.36, sun: '#fff3df', sunI: 2.45, env: 0.52, night: 0 },
+  { h: 12.5, sky: '#dde4f5', hemiSky: '#ffffff', hemiGround: '#c3cdea', hemi: 1.28, sun: '#ffffff', sunI: 2.3, env: 0.5, night: 0 },
   { h: 16, sky: '#e2e3f1', hemiSky: '#fff7ea', hemiGround: '#c6cbe2', hemi: 1.1, sun: '#ffeacc', sunI: 1.8, env: 0.45, night: 0 },
   { h: 18, sky: '#f1d4bc', hemiSky: '#ffe0c0', hemiGround: '#b9b6d6', hemi: 1.0, sun: '#ffb070', sunI: 1.45, env: 0.4, night: 0.08 },
   { h: 19.3, sky: '#b78cab', hemiSky: '#d9a7b8', hemiGround: '#55558a', hemi: 0.8, sun: '#ff8a5c', sunI: 0.7, env: 0.3, night: 0.45 },
-  { h: 20.6, sky: '#283161', hemiSky: '#6a74b0', hemiGround: '#1d2340', hemi: 0.64, sun: '#a9bcff', sunI: 0.34, env: 0.2, night: 0.9 },
+  { h: 20.6, sky: '#283161', hemiSky: '#8092c4', hemiGround: '#364162', hemi: 0.8, sun: '#c4d2ff', sunI: 0.48, env: 0.25, night: 0.9 },
   { h: 24, ...NIGHT },
 ]
 
@@ -57,7 +58,7 @@ function mix(a: string, b: string, u: number, out: THREE.Color) {
 export function sunDirection(hour: number, out = new THREE.Vector3()) {
   if (hour < SUNRISE || hour > SUNSET) return out.copy(MOON_DIR)
   const u = (hour - SUNRISE) / (SUNSET - SUNRISE)
-  const el = Math.max(0.07, Math.sin(Math.PI * u) * 1.08)
+  const el = 0.09 + Math.sin(Math.PI * u) ** 0.74 * 1.03
   // Rises front-right, crosses in front (shadows fall away from camera), sets front-left.
   out.set(Math.cos(Math.PI * u), 0, Math.sin(Math.PI * u) * 0.9 + 0.25).normalize()
   out.multiplyScalar(Math.cos(el))
@@ -173,6 +174,7 @@ export function LightPools({ spots, radius, color, strength = 0.5, y = 0.02 }: {
     () => new THREE.MeshBasicMaterial({ map: poolTexture, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     [color],
   )
+  useEffect(() => () => mat.dispose(), [mat])
   useFrame(() => {
     mat.opacity = sky.night * strength
     mat.visible = sky.night > 0.02
@@ -187,8 +189,9 @@ export function LightPools({ spots, radius, color, strength = 0.5, y = 0.02 }: {
 }
 
 /** Material whose emission follows the night factor (windows, lamp heads). */
-export function useNightGlow(color: string, base: THREE.MeshStandardMaterialParameters = {}, max = 1.6) {
+export function useNightGlow(color: string, base: THREE.MeshStandardMaterialParameters = DEFAULT_GLOW, max = 1.6) {
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0, ...base }), [color, base])
+  useEffect(() => () => mat.dispose(), [mat])
   useFrame(() => {
     mat.emissiveIntensity = sky.night * max
   })

@@ -12,9 +12,9 @@
 export const palette = {
   // Environment
   sky: '#dde4f5',
-  ground: '#e8edf8',
+  ground: '#a9bd92',
   slab: '#f3f5fb',
-  asphalt: '#ccd5ec',
+  asphalt: '#8693a4',
   marking: '#ffffff',
 
   // Fabricated object surfaces

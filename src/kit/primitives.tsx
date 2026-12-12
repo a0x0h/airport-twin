@@ -30,7 +30,8 @@ function roundedBox(w: number, h: number, d: number, r: number) {
   const key = `${w.toFixed(3)}:${h.toFixed(3)}:${d.toFixed(3)}:${r.toFixed(3)}`
   let g = geometryCache.get(key)
   if (!g) {
-    g = new RoundedBoxGeometry(w, h, d, 3, r)
+    // Thin trim and hardware need far fewer bevel facets than large silhouettes.
+    g = new RoundedBoxGeometry(w, h, d, r < 0.035 ? 1 : 2, r)
     geometryCache.set(key, g)
   }
   return g
@@ -139,7 +140,7 @@ export function Print({
   emissive?: boolean
   deps?: unknown[]
 }) {
-  const px = 512
+  const px = width > 6 ? 1024 : width < 1 ? 256 : 512
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = px
@@ -155,7 +156,9 @@ export function Print({
       const canvas = texture.image as HTMLCanvasElement
       const ctx = canvas.getContext('2d')!
       ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.save()
       draw(ctx, canvas.width, canvas.height)
+      ctx.restore()
       texture.needsUpdate = true
     }
     render()
@@ -170,9 +173,9 @@ export function Print({
     <mesh position={position} rotation={rotation}>
       <planeGeometry args={[width, height]} />
       {emissive ? (
-        <meshStandardMaterial map={texture} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={0.55} roughness={0.5} />
+        <meshStandardMaterial alphaTest={0.45} map={texture} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={0.55} roughness={0.5} />
       ) : (
-        <meshStandardMaterial map={texture} roughness={0.7} />
+        <meshStandardMaterial alphaTest={0.45} map={texture} roughness={0.7} />
       )}
     </mesh>
   )

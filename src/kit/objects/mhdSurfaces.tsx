@@ -12,7 +12,7 @@ export function useTerminalSurface(kind: SurfaceKind, width: number, depth: numb
     const ctx = canvas.getContext('2d')!
     const colors = {
       forecourt: ['#ddd3bd', '#e4dac3', '#d2c7af', '#ae9688'],
-      granite: ['#b4b1aa', '#adaaa4', '#bdbab1', '#99978f'],
+      granite: ['#dedad2', '#d6d3ce', '#e3ded8', '#99978f'],
       soffit: ['#eee9df', '#e9e3d8', '#e3ddd2', '#e9e3d8'],
     }[kind]
     ctx.fillStyle = kind === 'forecourt' ? '#9a8b7b' : '#aaa59b'
@@ -64,11 +64,11 @@ export function TerminalFloor({ bounds, kind }: {
   )
 }
 
-export function DeparturesSign({ x, z }: { x: number; z: number }) {
+export function DeparturesSign({ x, z, roof }: { x: number; z: number; roof: boolean }) {
   return (
-    <group position={[x, 3.8, z]}>
-      <Block size={[6.5, 1.04, 0.14]} color="#172d47" />
-      <Print width={6.35} height={0.92} position={[0, 0, 0.075]} emissive draw={(ctx, w, h) => {
+    <group position={[x, roof ? 7.72 : 3.8, z]} scale={roof ? 1.65 : 1}>
+      <Block size={[6.5, 1.04, 0.22]} color="#172d47" />
+      <Print width={6.35} height={0.92} position={[0, 0, 0.115]} emissive draw={(ctx, w, h) => {
         ctx.fillStyle = '#172d47'
         ctx.fillRect(0, 0, w, h)
         ctx.fillStyle = '#e9c477'
@@ -79,7 +79,7 @@ export function DeparturesSign({ x, z }: { x: number; z: number }) {
         ctx.fillStyle = '#ffffff'
         ctx.textAlign = 'right'
         ctx.font = `700 ${h * 0.32}px Vazirmatn, Tahoma, 'Segoe UI', sans-serif`
-        ctx.fillText('فرودگاه بین‌المللی شهید هاشمی‌نژاد مشهد', w * 0.96, h * 0.33)
+        ctx.fillText('فرودگاه بین‌المللی شهید هاشمی‌نژاد مشهد', w * 0.96, h * 0.33, w * 0.72)
         ctx.font = `600 ${h * 0.21}px Inter, sans-serif`
         ctx.fillText('MASHHAD INTERNATIONAL AIRPORT', w * 0.96, h * 0.72)
       }} />

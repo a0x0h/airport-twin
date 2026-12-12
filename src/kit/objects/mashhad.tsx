@@ -39,23 +39,28 @@ const capitalGeo = new THREE.LatheGeometry(
 )
 
 /** Curved branches sweep outward from the faceted gold capital. */
-const ribGeo = (() => {
+function buildRibs(edge: number) {
   const parts: THREE.BufferGeometry[] = []
   const top = SHAFT_H + CAP_H
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + Math.PI / 8
     const reach = i % 2 ? 3.3 : 2.7
     const twist = i % 2 ? 0.16 : -0.16
-    const at = (r: number, y: number, da = 0) => new THREE.Vector3(Math.cos(a + da) * r, y, Math.sin(a + da) * r)
+    const at = (r: number, y: number, da = 0) => {
+      const z = Math.sin(a + da) * r
+      return new THREE.Vector3(Math.cos(a + da) * r, y, z * edge > 1 ? edge : z)
+    }
     const curve = new THREE.CubicBezierCurve3(at(0.48, top - 0.04), at(0.83, top + 0.54), at(reach * 0.76, CANOPY_Y - 0.13, twist * 0.5), at(reach, CANOPY_Y - 0.04, twist))
     parts.push(new THREE.TubeGeometry(curve, 14, 0.11, 8, false))
   }
   const geometry = mergeBufferGeometries(parts)!
   parts.forEach((part) => part.dispose())
   return geometry
-})()
+}
 
-export function TreeColumn({ ribs = true }: { ribs?: boolean }) {
+const ribGeo = [buildRibs(-1), buildRibs(0), buildRibs(1)]
+
+export function TreeColumn({ ribs = true, edge = 0 }: { ribs?: boolean; edge?: -1 | 0 | 1 }) {
   const gold = useNightGlow('#c29a4f', undefined, 0.5)
   // Uplighters wash the white shafts and ribs after dark.
   const white = useNightGlow('#f4efe6', undefined, 0.32)
@@ -72,7 +77,7 @@ export function TreeColumn({ ribs = true }: { ribs?: boolean }) {
       <mesh geometry={capitalGeo} position={[0, SHAFT_H, 0]} material={gold} castShadow />
       <Rod radius={0.36} length={0.15} position={[0, SHAFT_H + 0.04, 0]} material={white} />
       <Rod radius={0.72} length={0.12} position={[0, SHAFT_H + CAP_H, 0]} material={white} />
-      {ribs && <mesh geometry={ribGeo} material={white} castShadow />}
+      {ribs && <mesh geometry={ribGeo[edge + 1]} material={white} castShadow />}
     </group>
   )
 }
@@ -145,6 +150,8 @@ export function CanopyRoof({ x0, x1, z0, z1, columns }: { x0: number; x1: number
       <mesh position={[(x0 + x1) / 2, CANOPY_Y - 0.02, (z0 + z1) / 2]} rotation={[Math.PI / 2, 0, 0]} material={ceiling}>
         <planeGeometry args={[x1 - x0, z1 - z0]} />
       </mesh>
+      <Block size={[x1 - x0, 0.16, 0.13]} position={[(x1 + x0) / 2, CANOPY_Y + 0.5, z1 + 0.69]} color="#bd9856" />
+      <Block size={[x1 - x0, 0.12, 0.15]} position={[(x1 + x0) / 2, CANOPY_Y + 0.08, z1 + 0.06]} color="#24465a" />
       {/* panel joints on the roof top */}
       {Array.from({ length: Math.floor((x1 - x0) / 3) }, (_, i) => (
         <Block key={i} size={[0.04, 0.02, z1 - z0 + 0.6]} position={[x0 + 3 + i * 3, CANOPY_Y + 1.06, (z0 + z1) / 2 + 0.1]} color={palette.panel} />
@@ -318,21 +325,39 @@ export function CurbLight() {
 /* Vehicles                                                            */
 /* ------------------------------------------------------------------ */
 
+// Rounded side profiles keep the bonnet, raked windscreen and boot connected.
+function saloonPart(profile: number[][], width: number, radius: number) {
+  const shape = new THREE.Shape(profile.map(([z, y]) => new THREE.Vector2(-z, y)))
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: width - 2 * radius, bevelThickness: radius, bevelSize: radius, bevelSegments: 3,
+  })
+  g.rotateY(Math.PI / 2)
+  g.translate(radius - width / 2, 0, 0)
+  return g
+}
+const bodywork = saloonPart([[-2.08, 0.39], [2.08, 0.39], [2.05, 0.66], [1.84, 0.74],
+  [1.03, 0.82], [-1.4, 0.83], [-2.06, 0.77]], 1.76, 0.11)
+const cabin = saloonPart([[-1.59, 0.91], [1.14, 0.91], [0.46, 1.37], [-0.88, 1.37]], 1.54, 0.055)
+
 /** Saloon car, 4.4 m. Nose toward +Z. `taxi` adds the roof sign and stripe. */
 export function Car({ color = palette.yellow, taxi = false }: { color?: string; taxi?: boolean }) {
   const paint = surface(color, 'paint')
   return (
     <group>
-      <Block size={[1.76, 0.62, 4.4]} radius={0.16} position={[0, 0.58, 0]} material={paint} />
-      <Block size={[1.58, 0.56, 2.25]} radius={0.18} position={[0, 1.15, -0.25]} material={paint} />
-      {/* glazing: tinted glass that catches the sky, split by the door pillars */}
-      <Block size={[1.6, 0.36, 2.0]} radius={0.12} position={[0, 1.19, -0.25]} material={tint} />
-      <Block size={[1.606, 0.365, 0.08]} radius={0.02} position={[0, 1.19, -0.3]} material={paint} />
-      <Block size={[1.5, 0.08, 1.9]} radius={0.03} position={[0, 1.43, -0.25]} material={paint} />
+      <mesh geometry={bodywork} material={paint} castShadow receiveShadow />
+      <mesh geometry={cabin} material={tint} castShadow receiveShadow />
+      <Block size={[1.54, 0.09, 1.51]} radius={0.04} position={[0, 1.423, -0.21]} material={paint} />
+      <Block size={[1.56, 0.5, 0.075]} radius={0.02} position={[0, 1.15, -0.3]} material={paint} />
+      {[-1, 1].map(side => (
+        <group key={side}>
+          <Block size={[0.1, 0.1, 0.91]} position={[side * 0.74, 1.16, -1.27]} rotation={[-0.59, 0, 0]} material={paint} />
+          <Block size={[0.08, 0.085, 0.89]} position={[side * 0.75, 1.165, 0.84]} rotation={[0.59, 0, 0]} material={paint} />
+        </group>
+      ))}
       {/* bumpers, grille, sills and mirrors */}
       <Block size={[1.8, 0.2, 0.2]} radius={0.07} position={[0, 0.4, 2.14]} color={palette.graphite} />
       <Block size={[1.8, 0.2, 0.2]} radius={0.07} position={[0, 0.4, -2.14]} color={palette.graphite} />
-      <Block size={[0.8, 0.1, 0.03]} radius={0.012} position={[0, 0.62, 2.2]} color={palette.graphite} />
+      <Block size={[0.8, 0.12, 0.06]} radius={0.012} position={[0, 0.62, 2.18]} color={palette.graphite} />
       <Block size={[1.79, 0.1, 2.3]} radius={0.03} position={[0, 0.33, 0.02]} color={palette.graphite} />
       {[-0.93, 0.93].map((x) => (
         <Block key={x} size={[0.16, 0.1, 0.07]} radius={0.03} position={[x, 1.0, 0.72]} material={paint} />
@@ -362,10 +387,10 @@ export function Car({ color = palette.yellow, taxi = false }: { color?: string; 
       )}
       {[-0.62, 0.62].map((x) => (
         <group key={x}>
-          <mesh position={[x, 0.68, 2.21]} material={glow('#fff6d8', 0.9)}>
+          <mesh position={[x, 0.68, 2.164]} material={glow('#fff6d8', 0.9)}>
             <boxGeometry args={[0.36, 0.12, 0.02]} />
           </mesh>
-          <mesh position={[x, 0.72, -2.21]} material={glow(palette.fault, 0.9)}>
+          <mesh position={[x, 0.72, -2.176]} material={glow(palette.fault, 0.9)}>
             <boxGeometry args={[0.34, 0.12, 0.02]} />
           </mesh>
         </group>
